@@ -166,7 +166,7 @@ ClassFlowApp/
 │  └─ app/src/main/java/com/classflow/app/
 ├─ ios/                     # Capacitor iOS 壳（未启用原生扩展）
 ├─ docs/preview/            # README 用的预览图
-├─ .github/workflows/       # Android / iOS 构建流水线
+├─ .github/workflows/       # iOS 构建流水线（手动触发）
 └─ capacitor.config.json
 ```
 
@@ -238,3 +238,7 @@ App 默认地址是我自己服务器的入口。要换成你自己的：
 ## 说明
 
 个人自用项目，只保证自己机型和 Android 14 上能用。问题欢迎提 Issue，但别指望我修得快 :)
+
+## 许可证
+
+[MIT](LICENSE) © 2026 Mr-Forrgetable

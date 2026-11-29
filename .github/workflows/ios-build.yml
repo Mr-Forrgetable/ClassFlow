@@ -1,14 +1,14 @@
 name: iOS Build
 
 on:
+  # 只在手动触发时构建：仓库已公开，避免任何人开 PR 或 push 都消耗 runner
+  # （macOS runner 按分钟计费，公开仓库免费但会被陌生人刷）
   workflow_dispatch:
-  push:
-    branches: [main]
-    paths:
-      - 'ios/**'
-      - 'www/**'
-      - 'package.json'
-      - '.github/workflows/ios-build.yml'
+    inputs:
+      publish_to_release:
+        description: '构建完成后把未签名 IPA 挂到 ios-latest Release'
+        type: boolean
+        default: false
 
 jobs:
   build-ipa:
@@ -86,6 +86,7 @@ jobs:
           if-no-files-found: error
 
       - name: Publish IPA to rolling release
+        if: inputs.publish_to_release
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
