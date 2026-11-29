@@ -237,6 +237,13 @@
           <div class="glass-card">
             <div class="setting-row">
               <div>
+                <div class="setting-label">清理重复课程</div>
+                <div class="setting-hint">自动合并同名同时段同周次的重复项</div>
+              </div>
+              <button id="btn-dedup-courses" class="btn btn-secondary btn-sm">一键去重</button>
+            </div>
+            <div class="setting-row">
+              <div>
                 <div class="setting-label">当前课程总数</div>
                 <div id="setting-course-count" class="setting-hint">共 0 门课程</div>
               </div>
@@ -272,12 +279,12 @@
     </nav>
   </div>
 
-  <!-- MODAL 1 (z-40): 课程详情弹窗 -->
+  <!-- MODAL 1 (z-40): 课程详情 / 同槽位多课弹窗 -->
   <div id="modal-course-detail" class="modal-backdrop">
     <div class="sheet-panel">
       <div class="sheet-handle"></div>
-      <div id="detail-content"></div>
-      <div class="action-row" style="margin-top:16px;">
+      <div id="detail-content" style="overflow-y:auto;max-height:60vh;"></div>
+      <div id="detail-single-actions" class="action-row" style="margin-top:16px;">
         <button id="btn-detail-edit" class="btn btn-primary" style="flex:1;">编辑课程</button>
         <button id="btn-detail-delete" class="btn btn-danger" style="width:104px;">删除</button>
       </div>

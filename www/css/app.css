@@ -374,16 +374,16 @@ button:active {
 
 .course-block {
   position: absolute;
-  left: 1px;
-  right: 1px;
+  left: 1.5px;
+  right: 1.5px;
   border-radius: 10px;
-  padding: 5px 4px;
+  padding: 5px 4.5px;
   display: flex;
   flex-direction: column;
   justify-content: space-between;
   overflow: hidden;
   border: 1px solid transparent;
-  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.14);
+  box-shadow: 0 2px 5px rgba(0, 0, 0, 0.08);
   transition: transform 0.12s ease, opacity 0.15s ease;
   z-index: 2;
 }
@@ -393,16 +393,41 @@ button:active {
 }
 
 .course-block.inactive-week {
-  opacity: 0.34;
+  opacity: 0.48;
   border-style: dashed;
-  filter: grayscale(0.35);
+  box-shadow: none;
   z-index: 1;
+}
+
+.course-block-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 2px;
+  margin-bottom: 2px;
+  flex-shrink: 0;
+}
+
+.course-block-multi {
+  display: inline-block;
+  font-size: 8.5px;
+  line-height: 1.15;
+  padding: 1px 4px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.24);
+  color: inherit;
+  font-weight: 700;
+  flex-shrink: 0;
+}
+
+html[data-theme="light"] .course-block-multi {
+  background: rgba(15, 23, 42, 0.12);
 }
 
 .course-block-title {
   font-size: 11px;
   font-weight: 700;
-  line-height: 1.22;
+  line-height: 1.24;
   display: -webkit-box;
   -webkit-line-clamp: 3;
   -webkit-box-orient: vertical;
@@ -413,7 +438,7 @@ button:active {
 .course-block-meta {
   font-size: 9.5px;
   line-height: 1.18;
-  opacity: 0.9;
+  opacity: 0.88;
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
@@ -426,41 +451,71 @@ button:active {
   font-size: 8.5px;
   line-height: 1.15;
   padding: 1px 4px;
-  margin-bottom: 2px;
   border-radius: 4px;
-  background: rgba(0, 0, 0, 0.34);
+  background: rgba(0, 0, 0, 0.26);
   color: #ffffff;
   font-weight: 700;
   flex-shrink: 0;
 }
 
 html[data-theme="light"] .course-block-badge {
-  background: rgba(15, 23, 42, 0.65);
+  background: rgba(15, 23, 42, 0.45);
   color: #ffffff;
 }
 
-/* Course Color Themes (10 Curated Academic Tones) */
-.c-indigo { background: rgba(99, 102, 241, 0.24); border-color: rgba(129, 140, 248, 0.45); color: #e0e7ff; }
-.c-sky    { background: rgba(14, 165, 233, 0.24); border-color: rgba(56, 189, 248, 0.45); color: #e0f2fe; }
-.c-emerald{ background: rgba(16, 185, 129, 0.24); border-color: rgba(52, 211, 153, 0.45); color: #d1fae5; }
-.c-amber  { background: rgba(245, 158, 11, 0.24); border-color: rgba(251, 191, 36, 0.45); color: #fef3c7; }
-.c-rose   { background: rgba(244, 63, 94, 0.24);  border-color: rgba(251, 113, 133, 0.45); color: #ffe4e6; }
-.c-violet { background: rgba(139, 92, 246, 0.24); border-color: rgba(167, 139, 250, 0.45); color: #ede9fe; }
-.c-teal   { background: rgba(20, 184, 166, 0.24); border-color: rgba(45, 212, 191, 0.45); color: #ccfbf1; }
-.c-orange { background: rgba(249, 115, 22, 0.24); border-color: rgba(251, 146, 60, 0.45); color: #ffedd5; }
-.c-cyan   { background: rgba(6, 182, 212, 0.24);  border-color: rgba(34, 211, 238, 0.45); color: #cffafe; }
-.c-pink   { background: rgba(236, 72, 153, 0.24); border-color: rgba(244, 114, 182, 0.45); color: #fce7f3; }
+/* 16 Airy & Light Pastel Course Themes (Dark Mode: crisp soft glass; Light Mode: fresh macaron) */
+.c-mist     { background: rgba(147, 197, 253, 0.22); border-color: rgba(147, 197, 253, 0.46); color: #e8f2ff; }
+.c-mint     { background: rgba(110, 231, 183, 0.20); border-color: rgba(110, 231, 183, 0.44); color: #e2fcf0; }
+.c-lavender { background: rgba(196, 181, 253, 0.22); border-color: rgba(196, 181, 253, 0.46); color: #f3eeff; }
+.c-peach    { background: rgba(253, 186, 116, 0.21); border-color: rgba(253, 186, 116, 0.45); color: #fff3e4; }
+.c-sakura   { background: rgba(249, 168, 212, 0.21); border-color: rgba(249, 168, 212, 0.45); color: #ffeef7; }
+.c-ice      { background: rgba(103, 232, 249, 0.20); border-color: rgba(103, 232, 249, 0.44); color: #e4fbff; }
+.c-butter   { background: rgba(253, 224, 71, 0.19);  border-color: rgba(253, 224, 71, 0.42);  color: #fefce8; }
+.c-sage     { background: rgba(163, 230, 53, 0.18);  border-color: rgba(163, 230, 53, 0.40);  color: #f2fde0; }
+.c-coral    { background: rgba(252, 165, 165, 0.21); border-color: rgba(252, 165, 165, 0.45); color: #ffeded; }
+.c-periwinkle{ background: rgba(165, 180, 252, 0.22); border-color: rgba(165, 180, 252, 0.46); color: #eef0ff; }
+.c-seafoam  { background: rgba(94, 234, 212, 0.20);  border-color: rgba(94, 234, 212, 0.44);  color: #e3fdf8; }
+.c-lilac    { background: rgba(216, 180, 254, 0.22); border-color: rgba(216, 180, 254, 0.46); color: #f7eeff; }
+.c-indigo   { background: rgba(129, 140, 248, 0.22); border-color: rgba(165, 180, 252, 0.45); color: #e8ebff; }
+.c-sky      { background: rgba(125, 211, 252, 0.22); border-color: rgba(125, 211, 252, 0.45); color: #e6f6ff; }
+.c-emerald  { background: rgba(110, 231, 183, 0.21); border-color: rgba(110, 231, 183, 0.44); color: #e2fcf0; }
+.c-amber    { background: rgba(252, 211, 77, 0.20);  border-color: rgba(252, 211, 77, 0.42);  color: #fef8dc; }
+.c-rose     { background: rgba(253, 164, 175, 0.21); border-color: rgba(253, 164, 175, 0.45); color: #ffedf0; }
+.c-violet   { background: rgba(196, 181, 253, 0.22); border-color: rgba(196, 181, 253, 0.45); color: #f3eeff; }
+.c-teal     { background: rgba(94, 234, 212, 0.20);  border-color: rgba(94, 234, 212, 0.44);  color: #e3fdf8; }
+.c-orange   { background: rgba(253, 186, 116, 0.21); border-color: rgba(253, 186, 116, 0.44); color: #fff2e2; }
+.c-cyan     { background: rgba(103, 232, 249, 0.20); border-color: rgba(103, 232, 249, 0.44); color: #e4fbff; }
+.c-pink     { background: rgba(249, 168, 212, 0.21); border-color: rgba(249, 168, 212, 0.45); color: #ffeef7; }
 
-html[data-theme="light"] .c-indigo { background: #e0e7ff; border-color: #a5b4fc; color: #312e81; }
-html[data-theme="light"] .c-sky    { background: #e0f2fe; border-color: #7dd3fc; color: #0c4a6e; }
-html[data-theme="light"] .c-emerald{ background: #d1fae5; border-color: #6ee7b7; color: #064e3b; }
-html[data-theme="light"] .c-amber  { background: #fef3c7; border-color: #fcd34d; color: #78350f; }
-html[data-theme="light"] .c-rose   { background: #ffe4e6; border-color: #fda4af; color: #881337; }
-html[data-theme="light"] .c-violet { background: #ede9fe; border-color: #c4b5fd; color: #4c1d95; }
-html[data-theme="light"] .c-teal   { background: #ccfbf1; border-color: #5eead4; color: #134e4a; }
-html[data-theme="light"] .c-orange { background: #ffedd5; border-color: #fdba74; color: #7c2d12; }
-html[data-theme="light"] .c-cyan   { background: #cffafe; border-color: #67e8f9; color: #164e63; }
-html[data-theme="light"] .c-pink   { background: #fce7f3; border-color: #f9a8d4; color: #831843; }
+html[data-theme="light"] .c-mist     { background: #eff6ff; border-color: #bfdbfe; color: #1e40af; }
+html[data-theme="light"] .c-mint     { background: #ecfdf5; border-color: #a7f3d0; color: #065f46; }
+html[data-theme="light"] .c-lavender { background: #f5f3ff; border-color: #ddd6fe; color: #5b21b6; }
+html[data-theme="light"] .c-peach    { background: #fff7ed; border-color: #fed7aa; color: #9a3412; }
+html[data-theme="light"] .c-sakura   { background: #fdf2f8; border-color: #fbcfe8; color: #9d174d; }
+html[data-theme="light"] .c-ice      { background: #ecfeff; border-color: #a5f3fc; color: #155e75; }
+html[data-theme="light"] .c-butter   { background: #fefce8; border-color: #fef08a; color: #854d0e; }
+html[data-theme="light"] .c-sage     { background: #f7fee7; border-color: #d9f99d; color: #3f6212; }
+html[data-theme="light"] .c-coral    { background: #fef2f2; border-color: #fecaca; color: #991b1b; }
+html[data-theme="light"] .c-periwinkle{ background: #eef2ff; border-color: #c7d2fe; color: #3730a3; }
+html[data-theme="light"] .c-seafoam  { background: #f0fdfa; border-color: #99f6e4; color: #115e59; }
+html[data-theme="light"] .c-lilac    { background: #faf5ff; border-color: #e9d5ff; color: #6b21a8; }
+html[data-theme="light"] .c-indigo   { background: #eef2ff; border-color: #c7d2fe; color: #3730a3; }
+html[data-theme="light"] .c-sky      { background: #f0f9ff; border-color: #bae6fd; color: #075985; }
+html[data-theme="light"] .c-emerald  { background: #ecfdf5; border-color: #a7f3d0; color: #065f46; }
+html[data-theme="light"] .c-amber    { background: #fffbeb; border-color: #fde68a; color: #92400e; }
+html[data-theme="light"] .c-rose     { background: #fff1f2; border-color: #fecdd3; color: #9f1239; }
+html[data-theme="light"] .c-violet   { background: #f5f3ff; border-color: #ddd6fe; color: #5b21b6; }
+html[data-theme="light"] .c-teal     { background: #f0fdfa; border-color: #99f6e4; color: #115e59; }
+html[data-theme="light"] .c-orange   { background: #fff7ed; border-color: #fed7aa; color: #9a3412; }
+html[data-theme="light"] .c-cyan     { background: #ecfeff; border-color: #a5f3fc; color: #155e75; }
+html[data-theme="light"] .c-pink     { background: #fdf2f8; border-color: #fbcfe8; color: #9d174d; }
+
+html[data-theme="light"] .course-block.inactive-week {
+  background: #f1f5f9;
+  border-color: #cbd5e1;
+  color: #64748b;
+  opacity: 0.72;
+}
 
 /* Cards & Sections */
 .glass-card {

@@ -14,16 +14,28 @@
   ];
 
   const SWATCH_HEX = {
-    indigo: '#6366f1',
-    sky: '#0ea5e9',
-    emerald: '#10b981',
-    amber: '#f59e0b',
-    rose: '#f43f5e',
-    violet: '#8b5cf6',
-    teal: '#14b8a6',
-    orange: '#f97316',
-    cyan: '#06b6d4',
-    pink: '#ec4899'
+    mist: '#93c5fd',
+    mint: '#6ee7b7',
+    lavender: '#c4b5fd',
+    peach: '#fdba74',
+    sakura: '#f9a8d4',
+    ice: '#67e8f9',
+    butter: '#fde047',
+    sage: '#a3e635',
+    coral: '#fca5a5',
+    periwinkle: '#a5b4fc',
+    seafoam: '#5eead4',
+    lilac: '#d8b4fe',
+    sky: '#7dd3fc',
+    amber: '#fcd34d',
+    rose: '#fda4af',
+    teal: '#5eead4',
+    indigo: '#818cf8',
+    emerald: '#6ee7b7',
+    violet: '#c4b5fd',
+    orange: '#fdba74',
+    cyan: '#67e8f9',
+    pink: '#f9a8d4'
   };
 
   const DEFAULT_TIME_SLOTS = [
@@ -450,39 +462,73 @@
         return active || state.settings.showInactiveCourses;
       });
 
-      // Render inactive first, active on top
+      // Group overlapping courses into clusters so we NEVER stack multiple DOM cards on top of each other
       dayCourses.sort((a, b) => {
+        if (a.startPeriod !== b.startPeriod) return a.startPeriod - b.startPeriod;
         const aAct = (a.weeks || []).includes(viewingWeek) ? 1 : 0;
         const bAct = (b.weeks || []).includes(viewingWeek) ? 1 : 0;
-        return aAct - bAct;
+        if (aAct !== bAct) return bAct - aAct;
+        return (b.endPeriod - b.startPeriod) - (a.endPeriod - a.startPeriod);
       });
 
-      dayCourses.forEach(course => {
-        const active = (course.weeks || []).includes(viewingWeek);
-        const startP = Math.max(1, Math.min(maxPeriods, course.startPeriod));
-        const endP = Math.max(startP, Math.min(maxPeriods, course.endPeriod));
+      const clusters = [];
+      for (const c of dayCourses) {
+        const last = clusters[clusters.length - 1];
+        if (last && c.startPeriod <= last.maxEnd) {
+          last.courses.push(c);
+          if (c.endPeriod > last.maxEnd) last.maxEnd = c.endPeriod;
+        } else {
+          clusters.push({ courses: [c], maxEnd: c.endPeriod });
+        }
+      }
+
+      clusters.forEach(cluster => {
+        // Prioritize active course in this week as the visible card
+        cluster.courses.sort((a, b) => {
+          const aAct = (a.weeks || []).includes(viewingWeek) ? 1 : 0;
+          const bAct = (b.weeks || []).includes(viewingWeek) ? 1 : 0;
+          if (aAct !== bAct) return bAct - aAct;
+          return a.startPeriod - b.startPeriod;
+        });
+
+        const primary = cluster.courses[0];
+        const count = cluster.courses.length;
+        const active = (primary.weeks || []).includes(viewingWeek);
+        const startP = Math.max(1, Math.min(maxPeriods, primary.startPeriod));
+        const endP = Math.max(startP, Math.min(maxPeriods, primary.endPeriod));
         const topPx = (startP - 1) * slotHeight + 2;
         const heightPx = (endP - startP + 1) * slotHeight - 4;
 
         const block = document.createElement('div');
-        block.className = 'course-block c-' + (course.color || 'indigo') + (active ? '' : ' inactive-week');
+        block.className = 'course-block c-' + (primary.color || 'mist') + (active ? '' : ' inactive-week');
         block.style.top = topPx + 'px';
         block.style.height = heightPx + 'px';
 
+        const topTags = (!active || count > 1)
+          ? '<div class="course-block-top">'
+            + (active ? '<span></span>' : '<span class="course-block-badge">非本周</span>')
+            + (count > 1 ? '<span class="course-block-multi">' + count + '门</span>' : '')
+            + '</div>'
+          : '';
+
         block.innerHTML =
           '<div>'
-          + (active ? '' : '<div class="course-block-badge">非本周</div>')
-          + '<div class="course-block-title">' + escapeHtml(course.name) + '</div>'
+          + topTags
+          + '<div class="course-block-title">' + escapeHtml(primary.name) + '</div>'
           + '</div>'
           + '<div>'
-          + (course.room ? '<div class="course-block-meta">@' + escapeHtml(course.room) + '</div>' : '')
-          + (course.teacher && (endP - startP >= 1) ? '<div class="course-block-meta">' + escapeHtml(course.teacher) + '</div>' : '')
+          + (primary.room ? '<div class="course-block-meta">@' + escapeHtml(primary.room) + '</div>' : '')
+          + (primary.teacher && (endP - startP >= 1) ? '<div class="course-block-meta">' + escapeHtml(primary.teacher) + '</div>' : '')
           + '</div>';
 
         block.addEventListener('click', (e) => {
           e.stopPropagation();
           haptic('tap');
-          openCourseDetail(course.id);
+          if (count > 1) {
+            openSlotCoursesModal(cluster.courses);
+          } else {
+            openCourseDetail(primary.id);
+          }
         });
         col.appendChild(block);
       });
@@ -601,6 +647,9 @@
     const c = state.courses.find(x => x.id === courseId);
     if (!c) return;
     selectedCourseId = courseId;
+    const actionsEl = document.getElementById('detail-single-actions');
+    if (actionsEl) actionsEl.classList.remove('hidden');
+
     const sSlot = state.timeSlots[c.startPeriod - 1] || { start: '' };
     const eSlot = state.timeSlots[c.endPeriod - 1] || { end: '' };
     const timeRange = (sSlot.start && eSlot.end) ? (' (' + sSlot.start + ' - ' + eSlot.end + ')') : '';
@@ -608,7 +657,7 @@
 
     document.getElementById('detail-content').innerHTML =
       '<div style="display:flex;align-items:center;gap:10px;margin-bottom:14px;">'
-      + '<span style="width:12px;height:36px;border-radius:6px;background:' + (SWATCH_HEX[c.color] || SWATCH_HEX.indigo) + ';"></span>'
+      + '<span style="width:12px;height:36px;border-radius:6px;background:' + (SWATCH_HEX[c.color] || SWATCH_HEX.mist) + ';"></span>'
       + '<div><div style="font-size:19px;font-weight:800;">' + escapeHtml(c.name) + '</div>'
       + '<div style="font-size:12px;color:var(--text-secondary);">' + DAY_NAMES[c.day] + ' 第 ' + c.startPeriod + '-' + c.endPeriod + ' 节' + escapeHtml(timeRange) + '</div></div>'
       + '</div>'
@@ -618,6 +667,69 @@
       + '<div class="setting-row"><span class="setting-hint" style="margin:0;">周次</span><span class="setting-label">' + escapeHtml(weeksLabel) + '</span></div>'
       + (c.note ? '<div class="setting-row"><span class="setting-hint" style="margin:0;">备注</span><span class="setting-label" style="max-width:72%;text-align:right;">' + escapeHtml(c.note) + '</span></div>' : '')
       + '</div>';
+
+    openModal('modal-course-detail');
+  }
+
+  function openSlotCoursesModal(slotCourses) {
+    if (!Array.isArray(slotCourses) || slotCourses.length === 0) return;
+    selectedCourseId = null;
+    const actionsEl = document.getElementById('detail-single-actions');
+    if (actionsEl) actionsEl.classList.add('hidden');
+
+    const first = slotCourses[0];
+    const container = document.getElementById('detail-content');
+    let html = '<div style="margin-bottom:12px;">'
+      + '<div style="font-size:17px;font-weight:800;">' + DAY_NAMES[first.day] + ' 该时段共有 ' + slotCourses.length + ' 门课</div>'
+      + '<div style="font-size:12px;color:var(--text-secondary);margin-top:2px;">可单独编辑或删除不需要的重叠/重复课程</div>'
+      + '</div>';
+
+    slotCourses.forEach(c => {
+      const isAct = (c.weeks || []).includes(viewingWeek);
+      const weeksLabel = window.ClassFlowParsers.formatWeeksLabel(c.weeks);
+      html += '<div class="glass-card" style="padding:12px 14px;margin-bottom:10px;">'
+        + '<div style="display:flex;align-items:center;justify-content:space-between;gap:8px;">'
+        + '<div style="display:flex;align-items:center;gap:8px;min-width:0;">'
+        + '<span style="width:8px;height:28px;border-radius:4px;flex-shrink:0;background:' + (SWATCH_HEX[c.color] || SWATCH_HEX.mist) + ';"></span>'
+        + '<div style="min-width:0;">'
+        + '<div style="font-weight:700;font-size:14px;">' + escapeHtml(c.name) + '</div>'
+        + '<div style="font-size:11.5px;color:var(--text-secondary);margin-top:2px;">第 ' + c.startPeriod + '-' + c.endPeriod + ' 节 · ' + escapeHtml(weeksLabel) + (c.room ? ' · ' + escapeHtml(c.room) : '') + (c.teacher ? ' · ' + escapeHtml(c.teacher) : '') + '</div>'
+        + '</div></div>'
+        + '<span class="import-tag" style="margin-left:0;' + (isAct ? '' : 'background:var(--bg-card-subtle);color:var(--text-muted);') + '">' + (isAct ? '本周' : '非本周') + '</span>'
+        + '</div>'
+        + '<div class="action-row" style="margin-top:10px;">'
+        + '<button class="btn btn-secondary btn-sm slot-btn-edit" data-id="' + escapeHtml(c.id) + '" style="flex:1;">编辑</button>'
+        + '<button class="btn btn-danger btn-sm slot-btn-del" data-id="' + escapeHtml(c.id) + '" style="width:84px;">删除</button>'
+        + '</div></div>';
+    });
+
+    container.innerHTML = html;
+    container.querySelectorAll('.slot-btn-edit').forEach(btn => {
+      btn.addEventListener('click', () => {
+        closeModal('modal-course-detail');
+        openCourseForm(btn.dataset.id);
+      });
+    });
+    container.querySelectorAll('.slot-btn-del').forEach(btn => {
+      btn.addEventListener('click', () => {
+        const target = state.courses.find(x => x.id === btn.dataset.id);
+        if (!target) return;
+        openConfirm('删除课程', '确定删除「' + target.name + '」吗？', '删除', () => {
+          state.courses = state.courses.filter(x => x.id !== target.id);
+          saveState();
+          haptic('heavy');
+          showToast('已删除「' + target.name + '」');
+          const remaining = slotCourses.filter(x => x.id !== target.id);
+          renderTimetable();
+          if (activeTab === 'today') renderToday();
+          if (remaining.length > 0) {
+            openSlotCoursesModal(remaining);
+          } else {
+            closeModal('modal-course-detail');
+          }
+        }, true);
+      });
+    });
 
     openModal('modal-course-detail');
   }
@@ -836,7 +948,16 @@
       if (mode === 'replace') {
         state.courses = chosen;
       } else {
-        state.courses = state.courses.concat(chosen);
+        // Auto-deduplicate when appending so repeated imports never stack identical cards
+        const merged = state.courses.concat(chosen);
+        const seen = new Set();
+        state.courses = merged.filter(c => {
+          const normName = String(c.name || '').replace(/\s+/g, '').toLowerCase();
+          const key = [normName, c.day, c.startPeriod, c.endPeriod, (c.weeks || []).join(',')].join('|');
+          if (seen.has(key)) return false;
+          seen.add(key);
+          return true;
+        });
       }
       saveState();
       closeModal('modal-import-preview');
@@ -1306,6 +1427,24 @@
       });
     });
 
+    document.getElementById('btn-dedup-courses').addEventListener('click', () => {
+      const before = state.courses.length;
+      const seen = new Set();
+      state.courses = state.courses.filter(c => {
+        const normName = String(c.name || '').replace(/\s+/g, '').toLowerCase();
+        const key = [normName, c.day, c.startPeriod, c.endPeriod, (c.weeks || []).join(',')].join('|');
+        if (seen.has(key)) return false;
+        seen.add(key);
+        return true;
+      });
+      const removed = before - state.courses.length;
+      saveState();
+      renderSettings();
+      renderTimetable();
+      haptic('tap');
+      showToast(removed > 0 ? ('已清理 ' + removed + ' 条重复课程') : '当前没有重复课程');
+    });
+
     document.getElementById('btn-clear-all').addEventListener('click', () => {
       if (state.courses.length === 0) { showToast('当前课表已经是空的'); return; }
       openConfirm(
@@ -1323,6 +1462,54 @@
         true
       );
     });
+
+    // Timetable horizontal swipe to switch prev/next week
+    const ttWrap = document.querySelector('.timetable-wrap');
+    if (ttWrap) {
+      let touchStartX = 0;
+      let touchStartY = 0;
+      let trackingSwipe = false;
+      ttWrap.addEventListener('touchstart', (e) => {
+        if (!e.touches || e.touches.length !== 1) return;
+        const x = e.touches[0].clientX;
+        const w = window.innerWidth || 360;
+        // Ignore system edge-back zones (< 22px from left/right screen edge)
+        if (x < 22 || x > w - 22) {
+          trackingSwipe = false;
+          return;
+        }
+        touchStartX = x;
+        touchStartY = e.touches[0].clientY;
+        trackingSwipe = true;
+      }, { passive: true });
+
+      ttWrap.addEventListener('touchend', (e) => {
+        if (!trackingSwipe || !e.changedTouches || e.changedTouches.length === 0) return;
+        trackingSwipe = false;
+        const dx = e.changedTouches[0].clientX - touchStartX;
+        const dy = e.changedTouches[0].clientY - touchStartY;
+        if (Math.abs(dx) >= 54 && Math.abs(dx) > Math.abs(dy) * 1.35) {
+          const total = state.settings.totalWeeks || 20;
+          if (dx < 0) {
+            if (viewingWeek < total) {
+              viewingWeek++;
+              haptic('tick');
+              renderTimetable();
+            } else {
+              showToast('已是最后一周');
+            }
+          } else {
+            if (viewingWeek > 1) {
+              viewingWeek--;
+              haptic('tick');
+              renderTimetable();
+            } else {
+              showToast('已是第 1 周');
+            }
+          }
+        }
+      }, { passive: true });
+    }
 
     // Picker & Confirm dismiss
     document.getElementById('btn-picker-close').addEventListener('click', () => closeModal('modal-ios-picker'));

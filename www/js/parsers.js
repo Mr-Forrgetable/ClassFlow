@@ -3,8 +3,9 @@
   'use strict';
 
   const COLORS = [
-    'indigo', 'sky', 'emerald', 'amber', 'rose',
-    'violet', 'teal', 'orange', 'cyan', 'pink'
+    'mist', 'mint', 'lavender', 'peach', 'sakura', 'ice',
+    'butter', 'sage', 'coral', 'periwinkle', 'seafoam', 'lilac',
+    'sky', 'amber', 'rose', 'teal'
   ];
 
   function hashColor(name) {
@@ -162,7 +163,9 @@
     const out = [];
     for (const c of list) {
       if (!c) continue;
-      const key = [c.name, c.day, c.startPeriod, c.endPeriod, c.weeks.join(','), c.room].join('|');
+      const normName = String(c.name || '').replace(/\s+/g, '').toLowerCase();
+      const weeksKey = Array.isArray(c.weeks) ? c.weeks.join(',') : '';
+      const key = [normName, c.day, c.startPeriod, c.endPeriod, weeksKey].join('|');
       if (!seen.has(key)) {
         seen.add(key);
         out.push(c);
