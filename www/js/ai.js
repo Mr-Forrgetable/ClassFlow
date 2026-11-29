@@ -440,6 +440,48 @@
     }
     fab.addEventListener('pointerup', endDrag);
     fab.addEventListener('pointercancel', function () { dragging = false; fab.classList.remove('dragging'); });
+
+    /* 触摸兜底：个别 WebView 对 pointermove 支持不稳，这里用 touch 事件再走一遍 */
+    var pointerActive = false;
+    fab.addEventListener('pointerdown', function () { pointerActive = true; });
+
+    fab.addEventListener('touchstart', function (e) {
+      if (pointerActive) return;
+      var t0 = e.touches[0];
+      var r = fab.getBoundingClientRect();
+      dragging = true;
+      moved = false;
+      startX = t0.clientX;
+      startY = t0.clientY;
+      baseLeft = r.left;
+      baseTop = r.top;
+    }, { passive: true });
+
+    fab.addEventListener('touchmove', function (e) {
+      if (!dragging || pointerActive) return;
+      var t0 = e.touches[0];
+      var dx = t0.clientX - startX;
+      var dy = t0.clientY - startY;
+      if (!moved) {
+        if (Math.abs(dx) < 8 && Math.abs(dy) < 8) return;
+        moved = true;
+        fab.classList.add('dragging');
+      }
+      e.preventDefault();
+      applyFabPos(fab, baseLeft + dx, baseTop + dy);
+    }, { passive: false });
+
+    fab.addEventListener('touchend', function () {
+      if (!dragging || pointerActive) return;
+      dragging = false;
+      fab.classList.remove('dragging');
+      if (!moved) { openAi(); return; }
+      var r = fab.getBoundingClientRect();
+      var w = window.innerWidth;
+      var left = r.left + r.width / 2 < w / 2 ? 12 : w - r.width - 12;
+      var top = Math.min(Math.max(72, r.top), window.innerHeight - r.height - 96);
+      applyFabPos(fab, left, top, true);
+    });
   }
 
   function applyFabPos(fab, left, top, persist) {
