@@ -220,6 +220,7 @@
     fab.className = 'cf-ai-fab';
     fab.addEventListener('click', openAi);
     document.body.appendChild(fab);
+    makeFabDraggable(fab);
 
     var wrap = document.createElement('div');
     wrap.id = 'modal-ai';
@@ -234,37 +235,6 @@
       '    <button id="cf-ai-gear" class="cf-ai-icon" aria-label="AI 设置">⚙</button>',
       '    <button id="cf-ai-close" class="cf-ai-icon" aria-label="关闭">✕</button>',
       '  </div>',
-      '  <div id="cf-ai-settings" class="cf-ai-settings" hidden>',
-      '    <div class="cf-ai-label">引擎</div>',
-      '    <div class="cf-ai-row">',
-      '      <button id="cf-ai-engine-local" class="cf-ai-btn">本地 Ollama</button>',
-      '      <button id="cf-ai-engine-cloud" class="cf-ai-btn">云端 API</button>',
-      '    </div>',
-      '    <div id="cf-ai-local-group">',
-      '      <div class="cf-ai-label">Ollama 服务地址</div>',
-      '      <input id="cf-ai-base" class="cf-ai-field" placeholder="https://…/t/&lt;令牌&gt;" />',
-      '      <div class="cf-ai-label">模型名</div>',
-      '      <input id="cf-ai-model" class="cf-ai-field" placeholder="qwen3.5:9b" />',
-      '    </div>',
-      '    <div id="cf-ai-cloud-group" hidden>',
-      '      <div class="cf-ai-label">接口地址（OpenAI 兼容，一般到 /v1）</div>',
-      '      <input id="cf-ai-cloud-base" class="cf-ai-field" placeholder="https://api.deepseek.com" />',
-      '      <div class="cf-ai-label">模型名</div>',
-      '      <input id="cf-ai-cloud-model" class="cf-ai-field" placeholder="deepseek-chat" />',
-      '      <div class="cf-ai-label">API Key（加密存在本机，不会出现在网页里）</div>',
-      '      <input id="cf-ai-cloud-key" class="cf-ai-field" type="password" autocomplete="off" placeholder="sk-…" />',
-      '      <div class="cf-ai-row">',
-      '        <button id="cf-ai-key-save" class="cf-ai-btn">保存 Key</button>',
-      '        <button id="cf-ai-key-clear" class="cf-ai-btn">清除 Key</button>',
-      '      </div>',
-      '      <div id="cf-ai-key-state" class="cf-ai-testresult"></div>',
-      '    </div>',
-      '    <div class="cf-ai-row">',
-      '      <button id="cf-ai-test" class="cf-ai-btn">测试连接</button>',
-      '      <button id="cf-ai-save" class="cf-ai-btn primary">保存</button>',
-      '    </div>',
-      '    <div id="cf-ai-test-result" class="cf-ai-testresult"></div>',
-      '  </div>',
       '  <div id="cf-ai-body" class="cf-ai-body"></div>',
       '  <div id="cf-ai-chips" class="cf-ai-chips"></div>',
       '  <div class="cf-ai-inputrow">',
@@ -276,18 +246,88 @@
     document.body.appendChild(wrap);
 
     el('cf-ai-close').addEventListener('click', closeAi);
-    el('cf-ai-gear').addEventListener('click', function () {
-      var box = el('cf-ai-settings');
-      box.hidden = !box.hidden;
-      if (!box.hidden) {
-        el('cf-ai-base').value = aiConfig.baseUrl;
-        el('cf-ai-model').value = aiConfig.model;
-        el('cf-ai-cloud-base').value = aiConfig.cloudBaseUrl;
-        el('cf-ai-cloud-model').value = aiConfig.cloudModel;
-        setEngine(aiConfig.engine, true);
-        refreshKeyState();
-      }
+    el('cf-ai-gear').addEventListener('click', openSettingsPage);
+    mountSettings();
+    el('cf-ai-send').addEventListener('click', submit);
+    el('cf-ai-input').addEventListener('keydown', function (e) {
+      if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); submit(); }
     });
+
+    ['今天几节课？', '明天几点开始？', '这周哪天空？', '课前提醒怎么改？'].forEach(function (t) {
+      var b = document.createElement('button');
+      b.className = 'cf-ai-chip';
+      b.textContent = t;
+      b.addEventListener('click', function () { el('cf-ai-input').value = t; submit(); });
+      el('cf-ai-chips').appendChild(b);
+    });
+
+    bindStreamListener();
+
+    // 兜底：自定义滚动容器可能拦截 click，这里在捕获阶段直接接管
+    function hitFab(e) {
+      var n = e.target;
+      while (n && n !== document.body) {
+        if (n.id === 'cf-ai-fab') return true;
+        n = n.parentNode;
+      }
+      return false;
+    }
+    document.addEventListener('pointerdown', function (e) { if (hitFab(e)) { e.preventDefault(); openAi(); } }, true);
+    document.addEventListener('touchstart', function (e) { if (hitFab(e)) { e.preventDefault(); openAi(); } }, { capture: true, passive: false });
+  }
+
+  /* ---------- AI 设置：挂在「设置」页里 ---------- */
+
+  var SETTINGS_HTML = [
+    '<div class="setting-row">',
+    '  <div>',
+    '    <div class="setting-label">引擎</div>',
+    '    <div class="setting-hint">本地模型需要一台开着的电脑，云端需要一个自己的 API Key</div>',
+    '  </div>',
+    '</div>',
+    '<div class="cf-ai-row" style="margin-bottom:10px;">',
+    '  <button id="cf-ai-engine-local" class="cf-ai-btn">本地 Ollama</button>',
+    '  <button id="cf-ai-engine-cloud" class="cf-ai-btn">云端 API</button>',
+    '</div>',
+    '<div id="cf-ai-local-group">',
+    '  <div class="cf-ai-label">Ollama 服务地址</div>',
+    '  <input id="cf-ai-base" class="cf-ai-field" placeholder="https://…/t/&lt;令牌&gt;" />',
+    '  <div class="cf-ai-label">模型名</div>',
+    '  <input id="cf-ai-model" class="cf-ai-field" placeholder="qwen3.5:9b" />',
+    '</div>',
+    '<div id="cf-ai-cloud-group" hidden>',
+    '  <div class="cf-ai-label">接口地址（OpenAI 兼容，一般到 /v1）</div>',
+    '  <input id="cf-ai-cloud-base" class="cf-ai-field" placeholder="https://api.deepseek.com" />',
+    '  <div class="cf-ai-label">模型名</div>',
+    '  <input id="cf-ai-cloud-model" class="cf-ai-field" placeholder="deepseek-chat" />',
+    '  <div class="cf-ai-label">API Key（加密存在本机，不会出现在网页里）</div>',
+    '  <input id="cf-ai-cloud-key" class="cf-ai-field" type="password" autocomplete="off" placeholder="sk-…" />',
+    '  <div class="cf-ai-row" style="margin-top:8px;">',
+    '    <button id="cf-ai-key-save" class="cf-ai-btn">保存 Key</button>',
+    '    <button id="cf-ai-key-clear" class="cf-ai-btn">清除 Key</button>',
+    '  </div>',
+    '  <div id="cf-ai-key-state" class="cf-ai-testresult"></div>',
+    '</div>',
+    '<div class="cf-ai-row" style="margin-top:10px;">',
+    '  <button id="cf-ai-test" class="cf-ai-btn">测试连接</button>',
+    '  <button id="cf-ai-save" class="cf-ai-btn primary">保存</button>',
+    '</div>',
+    '<div id="cf-ai-test-result" class="cf-ai-testresult"></div>'
+  ].join('');
+
+  function mountSettings() {
+    var host = el('ai-settings-mount');
+    if (!host || host.dataset.built === '1') return;
+    host.dataset.built = '1';
+    host.innerHTML = SETTINGS_HTML;
+
+    el('cf-ai-base').value = aiConfig.baseUrl;
+    el('cf-ai-model').value = aiConfig.model;
+    el('cf-ai-cloud-base').value = aiConfig.cloudBaseUrl;
+    el('cf-ai-cloud-model').value = aiConfig.cloudModel;
+    setEngine(aiConfig.engine, true);
+    refreshKeyState();
+
     el('cf-ai-engine-local').addEventListener('click', function () { setEngine('local'); });
     el('cf-ai-engine-cloud').addEventListener('click', function () { setEngine('cloud'); refreshKeyState(); });
     el('cf-ai-key-save').addEventListener('click', function () {
@@ -343,32 +383,85 @@
         else setTestResult('连接失败：' + ((r && (r.error || ('HTTP ' + r.status))) || '未知错误'));
       }).catch(function (e) { setTestResult('连接失败：' + (e && e.message ? e.message : e)); });
     });
-    el('cf-ai-send').addEventListener('click', submit);
-    el('cf-ai-input').addEventListener('keydown', function (e) {
-      if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); submit(); }
-    });
+  }
 
-    ['今天几节课？', '明天几点开始？', '这周哪天空？', '课前提醒怎么改？'].forEach(function (t) {
-      var b = document.createElement('button');
-      b.className = 'cf-ai-chip';
-      b.textContent = t;
-      b.addEventListener('click', function () { el('cf-ai-input').value = t; submit(); });
-      el('cf-ai-chips').appendChild(b);
-    });
+  /** 从 AI 弹窗跳到「设置」页的 AI 卡片 */
+  function openSettingsPage() {
+    closeAi();
+    var tabBtn = document.querySelector('.tab-btn[data-tab="settings"]');
+    if (tabBtn) tabBtn.click();
+    setTimeout(function () {
+      mountSettings();
+      var card = el('ai-settings-card');
+      if (card && card.scrollIntoView) card.scrollIntoView({ behavior: 'smooth', block: 'center' });
+    }, 260);
+  }
 
-    bindStreamListener();
+  /* ---------- 悬浮按钮拖动 ---------- */
 
-    // 兜底：自定义滚动容器可能拦截 click，这里在捕获阶段直接接管
-    function hitFab(e) {
-      var n = e.target;
-      while (n && n !== document.body) {
-        if (n.id === 'cf-ai-fab') return true;
-        n = n.parentNode;
-      }
-      return false;
+  var FAB_POS_KEY = 'classflow_ai_fab_pos';
+
+  function makeFabDraggable(fab) {
+    var saved = null;
+    try { saved = JSON.parse(localStorage.getItem(FAB_POS_KEY) || 'null'); } catch (_) {}
+    if (saved && typeof saved.left === 'number' && typeof saved.top === 'number') {
+      applyFabPos(fab, saved.left, saved.top);
     }
-    document.addEventListener('pointerdown', function (e) { if (hitFab(e)) { e.preventDefault(); openAi(); } }, true);
-    document.addEventListener('touchstart', function (e) { if (hitFab(e)) { e.preventDefault(); openAi(); } }, { capture: true, passive: false });
+
+    var dragging = false;
+    var moved = false;
+    var startX = 0, startY = 0, baseLeft = 0, baseTop = 0;
+
+    fab.addEventListener('pointerdown', function (e) {
+      var r = fab.getBoundingClientRect();
+      dragging = true;
+      moved = false;
+      startX = e.clientX;
+      startY = e.clientY;
+      baseLeft = r.left;
+      baseTop = r.top;
+      fab.classList.add('dragging');
+      try { fab.setPointerCapture(e.pointerId); } catch (_) {}
+    });
+
+    fab.addEventListener('pointermove', function (e) {
+      if (!dragging) return;
+      var dx = e.clientX - startX;
+      var dy = e.clientY - startY;
+      if (Math.abs(dx) > 5 || Math.abs(dy) > 5) moved = true;
+      if (!moved) return;
+      applyFabPos(fab, baseLeft + dx, baseTop + dy);
+    });
+
+    function endDrag(e) {
+      if (!dragging) return;
+      dragging = false;
+      fab.classList.remove('dragging');
+      if (!moved) { openAi(); return; }
+      // 吸附到最近的一侧
+      var r = fab.getBoundingClientRect();
+      var w = window.innerWidth;
+      var left = r.left + r.width / 2 < w / 2 ? 12 : w - r.width - 12;
+      var top = Math.min(Math.max(72, r.top), window.innerHeight - r.height - 96);
+      applyFabPos(fab, left, top, true);
+    }
+    fab.addEventListener('pointerup', endDrag);
+    fab.addEventListener('pointercancel', function () { dragging = false; fab.classList.remove('dragging'); });
+  }
+
+  function applyFabPos(fab, left, top, persist) {
+    var w = window.innerWidth;
+    var h = window.innerHeight;
+    var size = fab.offsetWidth || 52;
+    left = Math.min(Math.max(8, left), w - size - 8);
+    top = Math.min(Math.max(64, top), h - size - 88);
+    fab.style.left = left + 'px';
+    fab.style.top = top + 'px';
+    fab.style.right = 'auto';
+    fab.style.bottom = 'auto';
+    if (persist) {
+      try { localStorage.setItem(FAB_POS_KEY, JSON.stringify({ left: left, top: top })); } catch (_) {}
+    }
   }
 
   function setTestResult(text) {

@@ -1408,8 +1408,12 @@ html[data-tone="light"] .course-block.inactive-week {
 
 /* ---------- ClassFlow AI 助手（与 App 玻璃风一致） ---------- */
 .cf-ai-sheet {
-  max-height: 88vh;
-  padding: 10px 16px calc(14px + var(--safe-bottom));
+  display: flex;
+  flex-direction: column;
+  height: min(86vh, 680px);
+  max-height: 86vh;
+  overflow: hidden;
+  padding: 10px 16px calc(10px + var(--safe-bottom));
 }
 .cf-ai-head {
   display: flex;
@@ -1500,10 +1504,11 @@ html[data-tone="light"] .course-block.inactive-week {
   color: var(--text-secondary);
 }
 .cf-ai-body {
-  flex: 1;
-  min-height: 120px;
-  max-height: 46vh;
+  flex: 1 1 auto;
+  min-height: 0;
+  max-height: none;
   overflow-y: auto;
+  -webkit-overflow-scrolling: touch;
   display: flex;
   flex-direction: column;
   gap: 10px;
@@ -1566,6 +1571,9 @@ html[data-tone="light"] .course-block.inactive-week {
   display: flex;
   gap: 8px;
   align-items: center;
+  padding-top: 4px;
+  border-top: 1px solid rgba(15, 23, 42, 0.07);
+  background: inherit;
 }
 .cf-ai-input {
   flex: 1;
@@ -1617,4 +1625,16 @@ html[data-tone="light"] .course-block.inactive-week {
   opacity: 0;
   transform: scale(.86);
   pointer-events: none;
+}
+
+/* AI 悬浮按钮可拖动 */
+.cf-ai-fab {
+  touch-action: none;
+  cursor: grab;
+  transition: transform .16s ease, opacity .18s ease;
+}
+.cf-ai-fab.dragging {
+  transform: scale(1.08);
+  cursor: grabbing;
+  opacity: .92;
 }
