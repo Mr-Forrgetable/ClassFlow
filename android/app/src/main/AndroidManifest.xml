@@ -67,6 +67,23 @@
                 android:resource="@xml/widget_next_info" />
         </receiver>
 
+        <!-- 锁屏小组件（荣耀 MagicOS keyguard_panel）：独占 :widgetProvider 进程 -->
+        <receiver
+            android:name=".ClassWidgetLockProvider"
+            android:label="ClassFlow 锁屏·下节课"
+            android:exported="true"
+            android:process=":widgetProvider">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.honor.provider"
+                android:resource="@xml/widget_lock_info" />
+            <meta-data
+                android:name="com.hihonor.widget.type"
+                android:value="keyguard_panel" />
+        </receiver>
+
         <provider
             android:name="androidx.core.content.FileProvider"
             android:authorities="${applicationId}.fileprovider"

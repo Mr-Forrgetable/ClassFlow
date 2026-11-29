@@ -38,6 +38,7 @@ public class MainActivity extends BridgeActivity {
         registerPlugin(ScheduleSyncPlugin.class);
         super.onCreate(savedInstanceState);
         ClassReminderReceiver.ensureChannel(this);
+        NextClassNotifier.refresh(this);
 
         if (getBridge() != null && getBridge().getWebView() != null) {
             getBridge().getWebView().addJavascriptInterface(new HapticBridge(), "ClassFlowHaptic");

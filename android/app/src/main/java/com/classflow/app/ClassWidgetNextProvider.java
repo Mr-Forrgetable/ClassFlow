@@ -32,6 +32,8 @@ public class ClassWidgetNextProvider extends AppWidgetProvider {
                 updateSingleWidget(context, mgr, id);
             }
         }
+        // 顺带刷新锁屏可见的「下节课」常驻通知
+        NextClassNotifier.refresh(context);
     }
 
     private static void updateSingleWidget(Context context, AppWidgetManager mgr, int widgetId) {
