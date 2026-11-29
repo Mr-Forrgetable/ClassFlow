@@ -233,6 +233,37 @@
             </div>
           </div>
 
+          <div class="section-label">课前弹窗提醒与小组件</div>
+          <div class="glass-card">
+            <div class="setting-row">
+              <div>
+                <div class="setting-label">临近上课弹窗提醒</div>
+                <div class="setting-hint">上课前弹出横幅通知，包含课程与地点</div>
+              </div>
+              <button id="toggle-reminder" class="switch on" role="switch" aria-checked="true"></button>
+            </div>
+            <div class="setting-row">
+              <div>
+                <div class="setting-label">提前提醒时长</div>
+                <div class="setting-hint">默认提前 20 分钟提醒</div>
+              </div>
+              <button id="btn-pick-reminder-minutes" class="picker-trigger">
+                <span id="val-reminder-minutes">提前 20 分钟</span>
+                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="m6 9 6 6 6-6"/></svg>
+              </button>
+            </div>
+            <div class="setting-row">
+              <div>
+                <div class="setting-label">测试课前弹窗</div>
+                <div class="setting-hint">立即发送一条含地点的悬浮通知测试</div>
+              </div>
+              <button id="btn-test-reminder" class="btn btn-secondary btn-sm">立即测试</button>
+            </div>
+            <div class="setting-hint" style="margin-top:8px;">
+              桌面小组件：长按手机桌面 → 添加小组件 → 搜索「ClassFlow」，提供「今日课表 (4×2)」与「下节课倒计时 (2×2)」两款液态毛玻璃组件。
+            </div>
+          </div>
+
           <div class="section-label">数据管理</div>
           <div class="glass-card">
             <div class="setting-row">

@@ -35,7 +35,9 @@ public class MainActivity extends BridgeActivity {
     @Override
     public void onCreate(Bundle savedInstanceState) {
         registerPlugin(EduPortalPlugin.class);
+        registerPlugin(ScheduleSyncPlugin.class);
         super.onCreate(savedInstanceState);
+        ClassReminderReceiver.ensureChannel(this);
 
         if (getBridge() != null && getBridge().getWebView() != null) {
             getBridge().getWebView().addJavascriptInterface(new HapticBridge(), "ClassFlowHaptic");

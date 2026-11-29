@@ -161,7 +161,9 @@
         showWeekends: true,
         showInactiveCourses: true,
         theme: 'dark',
-        lastEduUrl: ''
+        lastEduUrl: '',
+        reminderEnabled: true,
+        reminderMinutes: 20
       },
       timeSlots: DEFAULT_TIME_SLOTS.map(s => ({ start: s.start, end: s.end })),
       courses: starterCourses
@@ -204,10 +206,28 @@
     }
   }
 
+  function syncToNativeWidgetsAndReminders() {
+    try {
+      const plugin = window.Capacitor && window.Capacitor.Plugins && window.Capacitor.Plugins.ScheduleSync;
+      if (!plugin || typeof plugin.syncSchedule !== 'function') return;
+      const payload = JSON.stringify({
+        termName: state.settings.termName || '',
+        semesterStart: state.settings.semesterStart || getCurrentMondayISO(),
+        totalWeeks: state.settings.totalWeeks || 20,
+        reminderEnabled: state.settings.reminderEnabled !== false,
+        reminderMinutes: state.settings.reminderMinutes || 20,
+        timeSlots: state.timeSlots || DEFAULT_TIME_SLOTS,
+        courses: state.courses || []
+      });
+      plugin.syncSchedule({ payload: payload }).catch(() => {});
+    } catch (_) {}
+  }
+
   function saveState() {
     try {
       localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
     } catch (_) {}
+    syncToNativeWidgetsAndReminders();
   }
 
   function haptic(level) {
@@ -1140,6 +1160,17 @@
     const tInactive = document.getElementById('toggle-inactive-courses');
     tInactive.classList.toggle('on', state.settings.showInactiveCourses !== false);
     tInactive.setAttribute('aria-checked', String(state.settings.showInactiveCourses !== false));
+
+    const tReminder = document.getElementById('toggle-reminder');
+    if (tReminder) {
+      const remOn = state.settings.reminderEnabled !== false;
+      tReminder.classList.toggle('on', remOn);
+      tReminder.setAttribute('aria-checked', String(remOn));
+    }
+    const remMinEl = document.getElementById('val-reminder-minutes');
+    if (remMinEl) {
+      remMinEl.textContent = '提前 ' + (state.settings.reminderMinutes || 20) + ' 分钟';
+    }
   }
 
   function openTimeSlotsEditor() {
@@ -1542,6 +1573,68 @@
       });
     });
 
+    const toggleRemBtn = document.getElementById('toggle-reminder');
+    if (toggleRemBtn) {
+      toggleRemBtn.addEventListener('click', () => {
+        haptic('tick');
+        state.settings.reminderEnabled = !(state.settings.reminderEnabled !== false);
+        saveState();
+        renderSettings();
+        if (state.settings.reminderEnabled) {
+          const plugin = window.Capacitor && window.Capacitor.Plugins && window.Capacitor.Plugins.ScheduleSync;
+          if (plugin && typeof plugin.requestNotificationPermission === 'function') {
+            plugin.requestNotificationPermission().catch(() => {});
+          }
+          showToast('已开启临近上课前 ' + (state.settings.reminderMinutes || 20) + ' 分钟弹窗提醒');
+        } else {
+          showToast('已关闭课前弹窗提醒');
+        }
+      });
+    }
+
+    const pickRemMinBtn = document.getElementById('btn-pick-reminder-minutes');
+    if (pickRemMinBtn) {
+      pickRemMinBtn.addEventListener('click', () => {
+        openPicker('选择提前提醒时长', [
+          { value: 10, label: '提前 10 分钟' },
+          { value: 15, label: '提前 15 分钟' },
+          { value: 20, label: '提前 20 分钟 (推荐)' },
+          { value: 30, label: '提前 30 分钟' }
+        ], state.settings.reminderMinutes || 20, (val) => {
+          state.settings.reminderMinutes = parseInt(val, 10) || 20;
+          saveState();
+          renderSettings();
+          showToast('已设为上课前 ' + state.settings.reminderMinutes + ' 分钟提醒');
+        });
+      });
+    }
+
+    const testRemBtn = document.getElementById('btn-test-reminder');
+    if (testRemBtn) {
+      testRemBtn.addEventListener('click', async () => {
+        haptic('tap');
+        const plugin = window.Capacitor && window.Capacitor.Plugins && window.Capacitor.Plugins.ScheduleSync;
+        if (plugin && typeof plugin.sendTestReminder === 'function') {
+          const sample = state.courses[0] || { name: '高等数学(上)', room: '南区 教学楼 212', startPeriod: 1, endPeriod: 2 };
+          const sSlot = state.timeSlots[(sample.startPeriod || 1) - 1] || { start: '08:00' };
+          const eSlot = state.timeSlots[(sample.endPeriod || 2) - 1] || { end: '09:40' };
+          try {
+            await plugin.sendTestReminder({
+              name: sample.name,
+              room: sample.room || '待定教室',
+              timeRange: sSlot.start + ' - ' + eSlot.end,
+              minutes: state.settings.reminderMinutes || 20
+            });
+            showToast('已发送课前提醒弹窗，请查看手机顶部通知栏');
+          } catch (_) {
+            showToast('发送失败，请在系统设置中允许 ClassFlow 通知权限');
+          }
+        } else {
+          showToast('请在安装到手机后的 App 内测试原生弹窗提醒');
+        }
+      });
+    }
+
     document.getElementById('btn-dedup-courses').addEventListener('click', () => {
       const before = state.courses.length;
       sanitizeCorruptedListCourses();
@@ -1651,4 +1744,13 @@
   bindEvents();
   renderTimetable();
   renderSettings();
+  syncToNativeWidgetsAndReminders();
+  if (state.settings.reminderEnabled !== false) {
+    try {
+      const p = window.Capacitor && window.Capacitor.Plugins && window.Capacitor.Plugins.ScheduleSync;
+      if (p && typeof p.requestNotificationPermission === 'function') {
+        p.requestNotificationPermission().catch(() => {});
+      }
+    } catch (_) {}
+  }
 })();
