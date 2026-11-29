@@ -205,7 +205,7 @@
     fab.id = 'cf-ai-fab';
     fab.setAttribute('aria-label', 'AI 助手');
     fab.innerHTML = '<span style="font-size:15px;font-weight:800;letter-spacing:.5px;line-height:1;">AI</span>';
-    fab.style.cssText = 'position:fixed;right:18px;bottom:calc(150px + env(safe-area-inset-bottom,0px));width:52px;height:52px;border-radius:50%;border:none;z-index:9999;pointer-events:auto;display:flex;align-items:center;justify-content:center;color:#fff;background:linear-gradient(135deg,#4f8cff,#8b5cf6);box-shadow:0 8px 22px rgba(79,140,255,.42);';
+    fab.className = 'cf-ai-fab';
     fab.addEventListener('click', openAi);
     document.body.appendChild(fab);
 
@@ -214,29 +214,30 @@
     wrap.className = 'modal-backdrop';
     wrap.style.cssText = 'display:none;z-index:80;';
     wrap.innerHTML = [
-      '<div class="dialog-card" style="width:100%;max-width:520px;max-height:86vh;display:flex;flex-direction:column;padding:0;overflow:hidden;">',
-      '  <div style="display:flex;align-items:center;gap:10px;padding:14px 16px;border-bottom:1px solid rgba(255,255,255,.08);">',
-      '    <div style="flex:1;font-size:16px;font-weight:700;">AI 课程助理</div>',
-      '    <span id="cf-ai-model-tag" style="font-size:11px;opacity:.65;"></span>',
-      '    <button id="cf-ai-gear" class="icon-btn" style="width:32px;height:32px;" aria-label="AI 设置">⚙</button>',
-      '    <button id="cf-ai-close" class="icon-btn" style="width:32px;height:32px;" aria-label="关闭">✕</button>',
+      '<div class="sheet-panel cf-ai-sheet">',
+      '  <div class="sheet-handle"></div>',
+      '  <div class="cf-ai-head">',
+      '    <div class="cf-ai-title">AI 课程助理</div>',
+      '    <span class="cf-ai-model" id="cf-ai-model-tag"></span>',
+      '    <button id="cf-ai-gear" class="cf-ai-icon" aria-label="AI 设置">⚙</button>',
+      '    <button id="cf-ai-close" class="cf-ai-icon" aria-label="关闭">✕</button>',
       '  </div>',
-      '  <div id="cf-ai-settings" style="display:none;padding:12px 16px;border-bottom:1px solid rgba(255,255,255,.08);font-size:12px;">',
-      '    <div style="opacity:.7;margin-bottom:6px;">Ollama 服务地址</div>',
-      '    <input id="cf-ai-base" style="width:100%;padding:9px 10px;border-radius:10px;border:1px solid rgba(255,255,255,.14);background:rgba(255,255,255,.06);color:inherit;font-size:12px;" />',
-      '    <div style="opacity:.7;margin:10px 0 6px;">模型名</div>',
-      '    <input id="cf-ai-model" style="width:100%;padding:9px 10px;border-radius:10px;border:1px solid rgba(255,255,255,.14);background:rgba(255,255,255,.06);color:inherit;font-size:12px;" />',
-      '    <div style="display:flex;gap:8px;margin-top:12px;">',
-      '      <button id="cf-ai-test" class="btn btn-secondary" style="flex:1;height:36px;font-size:12px;">测试连接</button>',
-      '      <button id="cf-ai-save" class="btn btn-primary" style="flex:1;height:36px;font-size:12px;">保存</button>',
+      '  <div id="cf-ai-settings" class="cf-ai-settings" hidden>',
+      '    <div class="cf-ai-label">Ollama 服务地址</div>',
+      '    <input id="cf-ai-base" class="cf-ai-field" />',
+      '    <div class="cf-ai-label">模型名</div>',
+      '    <input id="cf-ai-model" class="cf-ai-field" />',
+      '    <div class="cf-ai-row">',
+      '      <button id="cf-ai-test" class="cf-ai-btn">测试连接</button>',
+      '      <button id="cf-ai-save" class="cf-ai-btn primary">保存</button>',
       '    </div>',
-      '    <div id="cf-ai-test-result" style="margin-top:8px;font-size:11px;opacity:.75;"></div>',
+      '    <div id="cf-ai-test-result" class="cf-ai-testresult"></div>',
       '  </div>',
-      '  <div id="cf-ai-body" style="flex:1;overflow-y:auto;padding:14px 16px;display:flex;flex-direction:column;gap:10px;"></div>',
-      '  <div id="cf-ai-chips" style="display:flex;gap:8px;overflow-x:auto;padding:0 16px 8px;"></div>',
-      '  <div style="display:flex;gap:8px;padding:10px 16px calc(14px + env(safe-area-inset-bottom,0px));border-top:1px solid rgba(255,255,255,.08);">',
-      '    <input id="cf-ai-input" placeholder="问课表：今天几节课？明天几点开始？" style="flex:1;padding:11px 12px;border-radius:12px;border:1px solid rgba(255,255,255,.14);background:rgba(255,255,255,.06);color:inherit;font-size:13px;" />',
-      '    <button id="cf-ai-send" class="btn btn-primary" style="width:74px;height:42px;font-size:13px;">提问</button>',
+      '  <div id="cf-ai-body" class="cf-ai-body"></div>',
+      '  <div id="cf-ai-chips" class="cf-ai-chips"></div>',
+      '  <div class="cf-ai-inputrow">',
+      '    <input id="cf-ai-input" class="cf-ai-input" placeholder="问问你的课表…" />',
+      '    <button id="cf-ai-send" class="cf-ai-send">提问</button>',
       '  </div>',
       '</div>'
     ].join('');
@@ -245,8 +246,8 @@
     el('cf-ai-close').addEventListener('click', closeAi);
     el('cf-ai-gear').addEventListener('click', function () {
       var box = el('cf-ai-settings');
-      box.style.display = box.style.display === 'none' ? 'block' : 'none';
-      if (box.style.display === 'block') {
+      box.hidden = !box.hidden;
+      if (!box.hidden) {
         el('cf-ai-base').value = aiConfig.baseUrl;
         el('cf-ai-model').value = aiConfig.model;
       }
@@ -279,8 +280,7 @@
 
     ['今天几节课？', '明天几点开始？', '这周哪天空？', '课前提醒怎么改？'].forEach(function (t) {
       var b = document.createElement('button');
-      b.className = 'pill-btn';
-      b.style.cssText = 'flex:0 0 auto;font-size:12px;height:30px;padding:0 12px;';
+      b.className = 'cf-ai-chip';
       b.textContent = t;
       b.addEventListener('click', function () { el('cf-ai-input').value = t; submit(); });
       el('cf-ai-chips').appendChild(b);
@@ -328,17 +328,12 @@
   /* ---------- 消息渲染 ---------- */
 
   function bubble(role, text) {
-    var row = document.createElement('div');
-    row.style.cssText = 'display:flex;' + (role === 'user' ? 'justify-content:flex-end;' : 'justify-content:flex-start;');
     var card = document.createElement('div');
-    card.style.cssText = 'max-width:86%;padding:10px 12px;border-radius:14px;font-size:13px;line-height:1.6;white-space:pre-wrap;word-break:break-word;' +
-      (role === 'user'
-        ? 'background:linear-gradient(135deg,#4f8cff,#8b5cf6);color:#fff;border-bottom-right-radius:4px;'
-        : 'background:rgba(255,255,255,.07);border:1px solid rgba(255,255,255,.08);border-bottom-left-radius:4px;');
+    card.className = 'cf-ai-msg ' + (role === 'user' ? 'user' : (role === 'ai' ? 'ai' : 'sys'));
     card.textContent = text;
-    row.appendChild(card);
-    el('cf-ai-body').appendChild(row);
-    el('cf-ai-body').scrollTop = el('cf-ai-body').scrollHeight;
+    var body = el('cf-ai-body');
+    body.appendChild(card);
+    body.scrollTop = body.scrollHeight;
     return card;
   }
 
@@ -383,6 +378,7 @@
       m.style.opacity = '1';
       m.style.pointerEvents = 'auto';
       m.classList.add('open');
+      var fab = el('cf-ai-fab'); if (fab) fab.classList.add('hidden');
       syncModelTag();
       if (!el('cf-ai-body').children.length) {
         bubble('ai', '我是课程助理，可以问：今天几节课、明天几点开始、这周哪天空、课前提醒怎么改。');
@@ -399,6 +395,7 @@
     var m = el('modal-ai');
     m.classList.remove('open');
     m.style.display = 'none';
+    var fab = el('cf-ai-fab'); if (fab) fab.classList.remove('hidden');
   }
 
   function warmupIfNeeded() {

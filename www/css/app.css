@@ -1396,3 +1396,225 @@ html[data-tone="light"] .course-block.inactive-week {
   letter-spacing: -0.2px;
   font-variant-numeric: tabular-nums;
 }
+
+.time-slot-end {
+  font-size: 9.5px;
+  line-height: 1.1;
+  margin-top: 1px;
+  color: var(--text-muted);
+  font-variant-numeric: tabular-nums;
+  letter-spacing: -0.2px;
+}
+
+/* ---------- ClassFlow AI 助手（与 App 玻璃风一致） ---------- */
+.cf-ai-sheet {
+  max-height: 88vh;
+  padding: 10px 16px calc(14px + var(--safe-bottom));
+}
+.cf-ai-head {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 2px 2px 12px;
+}
+.cf-ai-title {
+  flex: 1;
+  font-size: 16px;
+  font-weight: 700;
+  color: var(--text-primary);
+  letter-spacing: 0.2px;
+}
+.cf-ai-model {
+  font-size: 11px;
+  color: var(--text-secondary);
+  background: rgba(15, 23, 42, 0.045);
+  border: 1px solid rgba(15, 23, 42, 0.10);
+  border-radius: 999px;
+  padding: 3px 9px;
+  max-width: 96px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.cf-ai-icon {
+  width: 32px;
+  height: 32px;
+  border-radius: 50%;
+  border: 1px solid rgba(15, 23, 42, 0.10);
+  background: rgba(15, 23, 42, 0.05);
+  color: var(--text-primary);
+  font-size: 13px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  backdrop-filter: blur(18px) saturate(165%);
+  -webkit-backdrop-filter: blur(18px) saturate(165%);
+}
+.cf-ai-settings {
+  padding: 12px;
+  margin-bottom: 10px;
+  border: 1px solid rgba(15, 23, 42, 0.10);
+  border-radius: 16px;
+  background: rgba(15, 23, 42, 0.045);
+}
+.cf-ai-label {
+  font-size: 11px;
+  color: var(--text-secondary);
+  margin: 6px 2px 5px;
+}
+.cf-ai-field {
+  width: 100%;
+  height: 38px;
+  padding: 0 12px;
+  border-radius: 12px;
+  border: 1px solid rgba(15, 23, 42, 0.10);
+  background: var(--bg-surface);
+  color: var(--text-primary);
+  font-size: 12px;
+}
+.cf-ai-row {
+  display: flex;
+  gap: 8px;
+  margin-top: 12px;
+}
+.cf-ai-btn {
+  flex: 1;
+  height: 36px;
+  border-radius: 12px;
+  border: 1px solid rgba(15, 23, 42, 0.10);
+  background: rgba(15, 23, 42, 0.05);
+  color: var(--text-primary);
+  font-size: 12px;
+  font-weight: 600;
+}
+.cf-ai-btn.primary {
+  background: var(--accent);
+  border-color: transparent;
+  color: #fff;
+  box-shadow: 0 6px 16px var(--accent-soft);
+}
+.cf-ai-testresult {
+  margin-top: 9px;
+  min-height: 14px;
+  font-size: 11px;
+  color: var(--text-secondary);
+}
+.cf-ai-body {
+  flex: 1;
+  min-height: 120px;
+  max-height: 46vh;
+  overflow-y: auto;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 4px 2px;
+  overscroll-behavior: contain;
+}
+.cf-ai-msg {
+  max-width: 86%;
+  padding: 11px 13px;
+  border-radius: 18px;
+  font-size: 13.5px;
+  line-height: 1.6;
+  white-space: pre-wrap;
+  word-break: break-word;
+}
+.cf-ai-msg.ai {
+  align-self: flex-start;
+  background: rgba(15, 23, 42, 0.045);
+  border: 1px solid rgba(15, 23, 42, 0.10);
+  color: var(--text-primary);
+  border-bottom-left-radius: 6px;
+}
+.cf-ai-msg.user {
+  align-self: flex-end;
+  background: var(--accent);
+  border-bottom-right-radius: 6px;
+  color: #fff;
+  box-shadow: 0 8px 18px var(--accent-soft);
+}
+.cf-ai-msg.sys {
+  align-self: center;
+  padding: 2px;
+  background: none;
+  border: none;
+  font-size: 11px;
+  color: var(--text-muted);
+}
+.cf-ai-chips {
+  display: flex;
+  gap: 8px;
+  overflow-x: auto;
+  padding: 10px 0;
+  scrollbar-width: none;
+}
+.cf-ai-chips::-webkit-scrollbar { display: none; }
+.cf-ai-chip {
+  flex: 0 0 auto;
+  height: 30px;
+  padding: 0 12px;
+  border-radius: 999px;
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--text-primary);
+  background: rgba(15, 23, 42, 0.05);
+  border: 1px solid rgba(15, 23, 42, 0.10);
+  backdrop-filter: blur(18px) saturate(165%);
+  -webkit-backdrop-filter: blur(18px) saturate(165%);
+}
+.cf-ai-inputrow {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+}
+.cf-ai-input {
+  flex: 1;
+  height: 44px;
+  padding: 0 16px;
+  border-radius: 999px;
+  border: 1px solid rgba(15, 23, 42, 0.10);
+  background: rgba(15, 23, 42, 0.045);
+  color: var(--text-primary);
+  font-size: 13px;
+}
+.cf-ai-send {
+  height: 44px;
+  min-width: 76px;
+  padding: 0 18px;
+  border-radius: 999px;
+  border: none;
+  background: var(--accent);
+  color: #fff;
+  font-size: 13.5px;
+  font-weight: 700;
+  box-shadow: 0 8px 20px var(--accent-soft);
+}
+.cf-ai-send:disabled {
+  opacity: 0.6;
+}
+
+.cf-ai-fab {
+  position: fixed;
+  transition: opacity .18s ease, transform .18s ease;
+  right: 18px;
+  bottom: calc(150px + env(safe-area-inset-bottom, 0px));
+  width: 52px;
+  height: 52px;
+  border-radius: 50%;
+  border: none;
+  z-index: 60;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: #fff;
+  font-size: 15px;
+  font-weight: 800;
+  letter-spacing: 0.5px;
+  background: linear-gradient(135deg, var(--accent), #8b5cf6);
+  box-shadow: 0 10px 24px var(--accent-soft);
+}
+.cf-ai-fab.hidden {
+  opacity: 0;
+  transform: scale(.86);
+  pointer-events: none;
+}

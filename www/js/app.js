@@ -500,6 +500,7 @@
       axisHtml += '<div class="time-slot-label">'
         + '<div class="time-slot-num">' + p + '</div>'
         + '<div class="time-slot-clock">' + escapeHtml(slot.start) + '</div>'
+        + (slot.end ? '<div class="time-slot-end">' + escapeHtml(slot.end) + '</div>' : '')
         + '</div>';
     }
     axisEl.innerHTML = axisHtml;
@@ -581,17 +582,10 @@
             + '</div>'
           : '';
 
-        const slotStart = (state.timeSlots[startP - 1] || {}).start || '';
-        const slotEnd = (state.timeSlots[endP - 1] || {}).end || '';
-        const slotRange = (slotStart && slotEnd && endP - startP >= 1)
-          ? escapeHtml(String(slotStart).replace(/^0/, '')) + '<br>–' + escapeHtml(String(slotEnd).replace(/^0/, ''))
-          : '';
-
         block.innerHTML =
           '<div>'
           + topTags
           + '<div class="course-block-title">' + escapeHtml(primary.name) + '</div>'
-          + (slotRange ? '<div class="course-block-time">' + slotRange + '</div>' : '')
           + '</div>'
           + '<div>'
           + (primary.room ? '<div class="course-block-meta">@' + escapeHtml(primary.room) + '</div>' : '')
