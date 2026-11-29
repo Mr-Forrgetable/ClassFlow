@@ -13,6 +13,8 @@ on:
 jobs:
   build-ipa:
     runs-on: macos-latest
+    permissions:
+      contents: write
     steps:
       - name: Checkout
         uses: actions/checkout@v4
@@ -66,3 +68,19 @@ jobs:
           name: ClassFlow-unsigned-ipa
           path: ios/App/ClassFlow-unsigned.ipa
           if-no-files-found: error
+
+      - name: Publish IPA to rolling release
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          set -euo pipefail
+          IPA="ios/App/ClassFlow-unsigned.ipa"
+          TAG="ios-latest"
+          if ! gh release view "$TAG" -R "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
+            gh release create "$TAG" -R "$GITHUB_REPOSITORY" \
+              --title "ClassFlow iOS (unsigned, rolling)" \
+              --notes "未签名 IPA，每次构建自动覆盖。用 Sideloadly / AltStore 以 Apple ID 重签后安装（免费账号 7 天有效期）。" \
+              --prerelease
+          fi
+          gh release upload "$TAG" "$IPA" -R "$GITHUB_REPOSITORY" --clobber
+          echo "https://github.com/$GITHUB_REPOSITORY/releases/download/$TAG/ClassFlow-unsigned.ipa"
