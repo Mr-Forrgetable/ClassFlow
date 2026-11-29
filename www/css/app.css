@@ -929,11 +929,35 @@ html[data-tone="light"] .course-block.inactive-week {
   -webkit-backdrop-filter: blur(28px) saturate(190%);
   display: grid;
   grid-template-columns: repeat(4, 1fr);
-  gap: 4px;
+  gap: 0;
+  touch-action: none;
   z-index: 30;
 }
 
+.tabbar-indicator {
+  position: absolute;
+  top: 5px;
+  bottom: 5px;
+  left: 6px;
+  width: calc((100% - 12px) / 4);
+  border-radius: 26px;
+  background: var(--dock-active-bg);
+  border: 1px solid var(--glass-border);
+  box-shadow: inset 0 1.5px 0 rgba(255, 255, 255, 0.58), 0 4px 12px rgba(15, 23, 42, 0.08);
+  pointer-events: none;
+  will-change: transform;
+  transition: transform 0.3s cubic-bezier(0.22, 1.12, 0.36, 1), box-shadow 0.2s ease;
+  z-index: 0;
+}
+
+.tabbar-indicator.dragging {
+  transition: none;
+  box-shadow: inset 0 1.5px 0 rgba(255, 255, 255, 0.72), 0 8px 20px rgba(15, 23, 42, 0.16);
+}
+
 .tab-btn {
+  position: relative;
+  z-index: 1;
   display: flex;
   flex-direction: column;
   align-items: center;
@@ -944,14 +968,11 @@ html[data-tone="light"] .course-block.inactive-week {
   font-size: 10.5px;
   font-weight: 600;
   border: 1px solid transparent;
-  transition: color 0.18s ease, background 0.18s ease, border-color 0.18s ease, transform 0.14s ease;
+  transition: color 0.18s ease, transform 0.14s ease;
 }
 
 .tab-btn.active {
   color: var(--accent);
-  background: var(--dock-active-bg);
-  border-color: var(--glass-border);
-  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.52);
 }
 
 .tab-btn svg {

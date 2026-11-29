@@ -406,10 +406,26 @@
     openModal('modal-confirm');
   }
 
-  /* ================= TAB SWITCHING ================= */
-  function switchTab(tab) {
+  /* ================= TAB SWITCHING & SLIDING DOCK ================= */
+  const TAB_ORDER = ['timetable', 'today', 'import', 'settings'];
+
+  function positionTabIndicator(index, dragPx) {
+    const ind = document.getElementById('tabbar-indicator');
+    if (!ind) return;
+    if (typeof dragPx === 'number') {
+      ind.classList.add('dragging');
+      ind.style.transform = 'translate3d(' + dragPx.toFixed(1) + 'px, 0, 0) scale(1.04, 1.06)';
+    } else {
+      ind.classList.remove('dragging');
+      ind.style.transform = 'translate3d(' + (index * 100) + '%, 0, 0)';
+    }
+  }
+
+  function switchTab(tab, silentHaptic) {
     activeTab = tab;
-    haptic('tick');
+    if (!silentHaptic) haptic('tick');
+    const idx = Math.max(0, TAB_ORDER.indexOf(tab));
+    positionTabIndicator(idx);
     document.querySelectorAll('.tab-btn').forEach(btn => {
       btn.classList.toggle('active', btn.dataset.tab === tab);
     });
@@ -1147,10 +1163,68 @@
 
   /* ================= EVENT BINDINGS ================= */
   function bindEvents() {
-    // Tabs
+    // Tabs (click + Liquid Glass drag-to-slide)
     document.querySelectorAll('.tab-btn').forEach(btn => {
       btn.addEventListener('click', () => switchTab(btn.dataset.tab));
     });
+
+    const tabbar = document.querySelector('.tabbar');
+    if (tabbar) {
+      let dockDragging = false;
+      let dockMoved = false;
+      let dockStartX = 0;
+      let dockHoverIdx = 0;
+
+      const calcDockSlot = (clientX) => {
+        const rect = tabbar.getBoundingClientRect();
+        const pad = 6;
+        const innerW = Math.max(1, rect.width - pad * 2);
+        const slotW = innerW / TAB_ORDER.length;
+        const relX = clientX - rect.left - pad;
+        const clampedCenter = Math.max(slotW / 2, Math.min(innerW - slotW / 2, relX));
+        const dragPx = clampedCenter - slotW / 2;
+        const idx = Math.max(0, Math.min(TAB_ORDER.length - 1, Math.floor(relX / slotW)));
+        return { dragPx, idx };
+      };
+
+      tabbar.addEventListener('touchstart', (e) => {
+        if (!e.touches || e.touches.length !== 1) return;
+        dockDragging = true;
+        dockMoved = false;
+        dockStartX = e.touches[0].clientX;
+        dockHoverIdx = Math.max(0, TAB_ORDER.indexOf(activeTab));
+      }, { passive: true });
+
+      tabbar.addEventListener('touchmove', (e) => {
+        if (!dockDragging || !e.touches || e.touches.length !== 1) return;
+        const x = e.touches[0].clientX;
+        if (!dockMoved && Math.abs(x - dockStartX) < 8) return;
+        dockMoved = true;
+        const { dragPx, idx } = calcDockSlot(x);
+        positionTabIndicator(idx, dragPx);
+        if (idx !== dockHoverIdx) {
+          dockHoverIdx = idx;
+          haptic('tick');
+          document.querySelectorAll('.tab-btn').forEach(btn => {
+            btn.classList.toggle('active', btn.dataset.tab === TAB_ORDER[idx]);
+          });
+        }
+      }, { passive: true });
+
+      const finishDockDrag = () => {
+        if (!dockDragging) return;
+        dockDragging = false;
+        if (dockMoved) {
+          const targetTab = TAB_ORDER[dockHoverIdx] || activeTab;
+          switchTab(targetTab, true);
+        } else {
+          positionTabIndicator(Math.max(0, TAB_ORDER.indexOf(activeTab)));
+        }
+      };
+
+      tabbar.addEventListener('touchend', finishDockDrag, { passive: true });
+      tabbar.addEventListener('touchcancel', finishDockDrag, { passive: true });
+    }
 
     // Timetable top controls
     document.getElementById('btn-prev-week').addEventListener('click', () => {
