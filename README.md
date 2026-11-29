@@ -10,11 +10,11 @@
 
 | 周课表页面<br>（竖轴显示上下课时间） | 今日日程 | AI 课程助理 |
 | :---: | :---: | :---: |
-| <img src="docs/preview/timetable.webp" width="240" /> | <img src="docs/preview/today.webp" width="240" /> | <img src="docs/preview/ai.webp" width="240" /> |
+| <img src="docs/preview/timetable.png" width="240" /> | <img src="docs/preview/today.png" width="240" /> | <img src="docs/preview/ai.png" width="240" /> |
 
 | 界面主题（12 套） | 下节课常驻通知 |
 | :---: | :---: |
-| <img src="docs/preview/themes.webp" width="240" /> | 锁屏可见，正在上课 / 3 小时内倒计时 / 明日首节 |
+| <img src="docs/preview/themes.png" width="240" /> | 锁屏可见，正在上课 / 3 小时内倒计时 / 明日首节 |
 
 ---
 
