@@ -263,17 +263,7 @@
 
     bindStreamListener();
 
-    // 兜底：自定义滚动容器可能拦截 click，这里在捕获阶段直接接管
-    function hitFab(e) {
-      var n = e.target;
-      while (n && n !== document.body) {
-        if (n.id === 'cf-ai-fab') return true;
-        n = n.parentNode;
-      }
-      return false;
-    }
-    document.addEventListener('pointerdown', function (e) { if (hitFab(e)) { e.preventDefault(); openAi(); } }, true);
-    document.addEventListener('touchstart', function (e) { if (hitFab(e)) { e.preventDefault(); openAi(); } }, { capture: true, passive: false });
+
   }
 
   /* ---------- AI 设置：挂在「设置」页里 ---------- */
@@ -420,16 +410,19 @@
       startY = e.clientY;
       baseLeft = r.left;
       baseTop = r.top;
-      fab.classList.add('dragging');
       try { fab.setPointerCapture(e.pointerId); } catch (_) {}
+      e.preventDefault();
     });
 
     fab.addEventListener('pointermove', function (e) {
       if (!dragging) return;
       var dx = e.clientX - startX;
       var dy = e.clientY - startY;
-      if (Math.abs(dx) > 5 || Math.abs(dy) > 5) moved = true;
-      if (!moved) return;
+      if (!moved) {
+        if (Math.abs(dx) < 8 && Math.abs(dy) < 8) return;
+        moved = true;
+        fab.classList.add('dragging');
+      }
       applyFabPos(fab, baseLeft + dx, baseTop + dy);
     });
 
