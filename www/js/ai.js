@@ -204,7 +204,7 @@
     var fab = document.createElement('button');
     fab.id = 'cf-ai-fab';
     fab.setAttribute('aria-label', 'AI 助手');
-    fab.innerHTML = '<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v3M12 18v3M3 12h3M18 12h3M5.6 5.6l2.1 2.1M16.3 16.3l2.1 2.1M5.6 18.4l2.1-2.1M16.3 7.7l2.1-2.1"/><circle cx="12" cy="12" r="3.2"/></svg>';
+    fab.innerHTML = '<span style="font-size:15px;font-weight:800;letter-spacing:.5px;line-height:1;">AI</span>';
     fab.style.cssText = 'position:fixed;right:18px;bottom:calc(150px + env(safe-area-inset-bottom,0px));width:52px;height:52px;border-radius:50%;border:none;z-index:9999;pointer-events:auto;display:flex;align-items:center;justify-content:center;color:#fff;background:linear-gradient(135deg,#4f8cff,#8b5cf6);box-shadow:0 8px 22px rgba(79,140,255,.42);';
     fab.addEventListener('click', openAi);
     document.body.appendChild(fab);
