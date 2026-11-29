@@ -1,0 +1,21 @@
+{
+  "name": "classflow-app",
+  "version": "1.0.0",
+  "description": "ClassFlow Cross-Platform Class Schedule App (Android & iOS, Capacitor 6)",
+  "private": true,
+  "scripts": {
+    "cap:copy:android": "cap copy android",
+    "cap:sync:android": "cap sync android",
+    "cap:copy:ios": "cap copy ios",
+    "cap:sync:ios": "cap sync ios",
+    "cap:sync": "cap sync"
+  },
+  "dependencies": {
+    "@capacitor/android": "^6.1.2",
+    "@capacitor/core": "^6.1.2",
+    "@capacitor/ios": "^6.1.2"
+  },
+  "devDependencies": {
+    "@capacitor/cli": "^6.1.2"
+  }
+}

@@ -1,0 +1,12 @@
+{
+  "appId": "com.classflow.app",
+  "appName": "ClassFlow",
+  "webDir": "www",
+  "android": {
+    "backgroundColor": "#0f141e"
+  },
+  "ios": {
+    "contentInset": "never",
+    "backgroundColor": "#0f141e"
+  }
+}

@@ -1,0 +1,1238 @@
+(function () {
+  'use strict';
+
+  const STORAGE_KEY = 'classflow_state_v1';
+  const DAY_NAMES = ['', '周一', '周二', '周三', '周四', '周五', '周六', '周日'];
+  const MODAL_STACK_IDS = [
+    'modal-confirm',
+    'modal-ios-picker',
+    'modal-import-preview',
+    'modal-edu-portal',
+    'modal-time-slots',
+    'modal-course-form',
+    'modal-course-detail'
+  ];
+
+  const SWATCH_HEX = {
+    indigo: '#6366f1',
+    sky: '#0ea5e9',
+    emerald: '#10b981',
+    amber: '#f59e0b',
+    rose: '#f43f5e',
+    violet: '#8b5cf6',
+    teal: '#14b8a6',
+    orange: '#f97316',
+    cyan: '#06b6d4',
+    pink: '#ec4899'
+  };
+
+  const DEFAULT_TIME_SLOTS = [
+    { start: '08:00', end: '08:45' },
+    { start: '08:55', end: '09:40' },
+    { start: '10:00', end: '10:45' },
+    { start: '10:55', end: '11:40' },
+    { start: '14:00', end: '14:45' },
+    { start: '14:55', end: '15:40' },
+    { start: '16:00', end: '16:45' },
+    { start: '16:55', end: '17:40' },
+    { start: '19:00', end: '19:45' },
+    { start: '19:55', end: '20:40' },
+    { start: '20:50', end: '21:35' },
+    { start: '21:45', end: '22:30' },
+    { start: '22:35', end: '23:15' },
+    { start: '23:20', end: '23:55' }
+  ];
+
+  function getCurrentMondayISO() {
+    const now = new Date();
+    const day = now.getDay();
+    const diff = day === 0 ? -6 : 1 - day;
+    now.setDate(now.getDate() + diff);
+    const pad = n => String(n).padStart(2, '0');
+    return now.getFullYear() + '-' + pad(now.getMonth() + 1) + '-' + pad(now.getDate());
+  }
+
+  function createDefaultState() {
+    const startISO = getCurrentMondayISO();
+    const starterCourses = [
+      {
+        id: 'demo_1',
+        name: '高等数学(上)',
+        teacher: '陈明远',
+        room: '理教 204',
+        day: 1,
+        startPeriod: 1,
+        endPeriod: 2,
+        weeks: [1,2,3,4,5,6,7,8,9,10,11,12,13,14,15,16],
+        color: 'indigo',
+        note: '示例课程，可点击编辑或删除',
+        source: 'manual'
+      },
+      {
+        id: 'demo_2',
+        name: '数据结构与算法',
+        teacher: '林清禾',
+        room: '信息楼 B301',
+        day: 2,
+        startPeriod: 3,
+        endPeriod: 4,
+        weeks: [1,2,3,4,5,6,7,8,9,10,11,12,13,14,15,16],
+        color: 'emerald',
+        note: '上机实验请带电脑',
+        source: 'manual'
+      },
+      {
+        id: 'demo_3',
+        name: '大学物理实验',
+        teacher: '周景行',
+        room: '物理楼 108',
+        day: 3,
+        startPeriod: 5,
+        endPeriod: 6,
+        weeks: [1,3,5,7,9,11,13,15],
+        color: 'amber',
+        note: '单周上课',
+        source: 'manual'
+      },
+      {
+        id: 'demo_4',
+        name: '英语听说进阶',
+        teacher: 'Sarah Li',
+        room: '外语楼 402',
+        day: 4,
+        startPeriod: 1,
+        endPeriod: 2,
+        weeks: [1,2,3,4,5,6,7,8,9,10,11,12,13,14,15,16],
+        color: 'sky',
+        note: '',
+        source: 'manual'
+      },
+      {
+        id: 'demo_5',
+        name: '人工智能导论',
+        teacher: '张书恒',
+        room: '新工科楼 302',
+        day: 5,
+        startPeriod: 3,
+        endPeriod: 4,
+        weeks: [1,2,3,4,5,6,7,8,9,10,11,12],
+        color: 'violet',
+        note: '第 12 周结课汇报',
+        source: 'manual'
+      }
+    ];
+    return {
+      settings: {
+        termName: '2026 秋季学期',
+        semesterStart: startISO,
+        totalWeeks: 20,
+        maxPeriods: 12,
+        showWeekends: true,
+        showInactiveCourses: true,
+        theme: 'dark',
+        lastEduUrl: ''
+      },
+      timeSlots: DEFAULT_TIME_SLOTS.map(s => ({ start: s.start, end: s.end })),
+      courses: starterCourses
+    };
+  }
+
+  let state = loadState();
+  let activeTab = 'timetable';
+  let viewingWeek = computeActualWeek();
+  let selectedCourseId = null;
+  let editingCourseId = null;
+  let formState = {
+    day: 1,
+    startPeriod: 1,
+    endPeriod: 2,
+    weeks: [],
+    color: 'indigo'
+  };
+  let previewItems = []; // { course, selected }
+  let previewMeta = { detected: '', warnings: [] };
+  let confirmCallback = null;
+  let lastBackPressMs = 0;
+  let toastTimer = null;
+
+  function loadState() {
+    try {
+      const raw = localStorage.getItem(STORAGE_KEY);
+      if (!raw) return createDefaultState();
+      const parsed = JSON.parse(raw);
+      const def = createDefaultState();
+      return {
+        settings: Object.assign({}, def.settings, parsed.settings || {}),
+        timeSlots: Array.isArray(parsed.timeSlots) && parsed.timeSlots.length >= 8
+          ? parsed.timeSlots
+          : def.timeSlots,
+        courses: Array.isArray(parsed.courses) ? parsed.courses : []
+      };
+    } catch (_) {
+      return createDefaultState();
+    }
+  }
+
+  function saveState() {
+    try {
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+    } catch (_) {}
+  }
+
+  function haptic(level) {
+    try {
+      if (window.ClassFlowHaptic && typeof window.ClassFlowHaptic.trigger === 'function') {
+        window.ClassFlowHaptic.trigger(level || 'tap');
+      }
+    } catch (_) {}
+  }
+
+  function showToast(msg) {
+    const el = document.getElementById('toast');
+    if (!el) return;
+    el.textContent = msg;
+    el.classList.add('show');
+    if (toastTimer) clearTimeout(toastTimer);
+    toastTimer = setTimeout(() => el.classList.remove('show'), 2200);
+  }
+
+  function escapeHtml(s) {
+    return String(s == null ? '' : s)
+      .replace(/&/g, '&amp;')
+      .replace(/</g, '&lt;')
+      .replace(/>/g, '&gt;')
+      .replace(/"/g, '&quot;');
+  }
+
+  function computeActualWeek() {
+    const start = new Date((state.settings.semesterStart || getCurrentMondayISO()) + 'T00:00:00');
+    const dow = start.getDay();
+    const diffToMon = dow === 0 ? -6 : 1 - dow;
+    start.setDate(start.getDate() + diffToMon);
+    const now = new Date();
+    now.setHours(0, 0, 0, 0);
+    const diffDays = Math.floor((now.getTime() - start.getTime()) / 86400000);
+    const w = Math.floor(diffDays / 7) + 1;
+    return Math.max(1, Math.min(state.settings.totalWeeks || 20, w));
+  }
+
+  function getWeekDates(weekNum) {
+    const start = new Date((state.settings.semesterStart || getCurrentMondayISO()) + 'T00:00:00');
+    const dow = start.getDay();
+    const diffToMon = dow === 0 ? -6 : 1 - dow;
+    start.setDate(start.getDate() + diffToMon + (weekNum - 1) * 7);
+    const dates = [];
+    for (let i = 0; i < 7; i++) {
+      const d = new Date(start.getTime());
+      d.setDate(start.getDate() + i);
+      dates.push(d);
+    }
+    return dates;
+  }
+
+  function isSameDate(a, b) {
+    return a.getFullYear() === b.getFullYear()
+      && a.getMonth() === b.getMonth()
+      && a.getDate() === b.getDate();
+  }
+
+  function applyTheme() {
+    const theme = state.settings.theme === 'light' ? 'light' : 'dark';
+    document.documentElement.setAttribute('data-theme', theme);
+    const meta = document.querySelector('meta[name="theme-color"]');
+    if (meta) meta.setAttribute('content', theme === 'light' ? '#f3f6fb' : '#0f141e');
+  }
+
+  /* ================= MODAL STACK & BACK HANDLER ================= */
+  function openModal(id) {
+    const el = document.getElementById(id);
+    if (!el) return;
+    el.classList.add('open');
+  }
+
+  function closeModal(id) {
+    const el = document.getElementById(id);
+    if (!el) return;
+    el.classList.remove('open');
+  }
+
+  function isModalOpen(id) {
+    const el = document.getElementById(id);
+    return !!(el && el.classList.contains('open'));
+  }
+
+  window.ClassFlowNative = {
+    onBackPressed: function () {
+      for (const id of MODAL_STACK_IDS) {
+        if (isModalOpen(id)) {
+          closeModal(id);
+          return 'HANDLED';
+        }
+      }
+      if (activeTab !== 'timetable') {
+        switchTab('timetable');
+        return 'HANDLED';
+      }
+      const now = Date.now();
+      if (now - lastBackPressMs < 2000) {
+        lastBackPressMs = 0;
+        return 'EXIT_NOW';
+      }
+      lastBackPressMs = now;
+      showToast('再滑一次返回桌面');
+      return 'HANDLED';
+    }
+  };
+
+  /* ================= CUSTOM PICKER & CONFIRM ================= */
+  function openPicker(title, options, currentVal, onSelect) {
+    document.getElementById('picker-title').textContent = title;
+    const list = document.getElementById('picker-options');
+    list.innerHTML = '';
+    options.forEach(opt => {
+      const btn = document.createElement('button');
+      btn.className = 'picker-option' + (String(opt.value) === String(currentVal) ? ' selected' : '');
+      btn.innerHTML = '<span>' + escapeHtml(opt.label) + '</span>'
+        + (String(opt.value) === String(currentVal) ? '<span>✓</span>' : '');
+      btn.addEventListener('click', () => {
+        haptic('tick');
+        closeModal('modal-ios-picker');
+        onSelect(opt.value);
+      });
+      list.appendChild(btn);
+    });
+    openModal('modal-ios-picker');
+  }
+
+  function openConfirm(title, message, okLabel, onOk, isDanger) {
+    document.getElementById('confirm-title').textContent = title;
+    document.getElementById('confirm-message').textContent = message;
+    const okBtn = document.getElementById('btn-confirm-ok');
+    okBtn.textContent = okLabel || '确认';
+    okBtn.className = 'btn ' + (isDanger === false ? 'btn-primary' : 'btn-danger');
+    okBtn.style.flex = '1';
+    okBtn.style.height = '40px';
+    confirmCallback = onOk;
+    openModal('modal-confirm');
+  }
+
+  /* ================= TAB SWITCHING ================= */
+  function switchTab(tab) {
+    activeTab = tab;
+    haptic('tick');
+    document.querySelectorAll('.tab-btn').forEach(btn => {
+      btn.classList.toggle('active', btn.dataset.tab === tab);
+    });
+    document.querySelectorAll('.view-panel').forEach(panel => {
+      panel.classList.toggle('active', panel.id === 'view-' + tab);
+    });
+    if (tab === 'timetable') renderTimetable();
+    else if (tab === 'today') renderToday();
+    else if (tab === 'settings') renderSettings();
+  }
+
+  /* ================= RENDER TIMETABLE ================= */
+  function renderTimetable() {
+    const actualWeek = computeActualWeek();
+    const totalWeeks = state.settings.totalWeeks || 20;
+    viewingWeek = Math.max(1, Math.min(totalWeeks, viewingWeek));
+
+    document.getElementById('label-current-week').textContent = '第 ' + viewingWeek + ' 周';
+    const backBtn = document.getElementById('btn-back-today-week');
+    backBtn.classList.toggle('hidden', viewingWeek === actualWeek);
+
+    const activeCount = state.courses.filter(c => (c.weeks || []).includes(viewingWeek)).length;
+    document.getElementById('label-term-sub').textContent =
+      (state.settings.termName || '本学期') + ' · 本周 ' + activeCount + ' 门课'
+      + (viewingWeek === actualWeek ? ' (当前周)' : '');
+
+    const showWeekends = state.settings.showWeekends !== false;
+    const dayCount = showWeekends ? 7 : 5;
+    const dates = getWeekDates(viewingWeek);
+    const today = new Date();
+
+    // Weekday Header
+    const headerEl = document.getElementById('weekday-header');
+    headerEl.className = 'weekday-header' + (showWeekends ? '' : ' five-days');
+    let headerHtml = '<div class="weekday-corner">' + (dates[0].getMonth() + 1) + '月</div>';
+    for (let d = 1; d <= dayCount; d++) {
+      const dt = dates[d - 1];
+      const isTod = isSameDate(dt, today);
+      headerHtml += '<div class="weekday-cell' + (isTod ? ' is-today' : '') + '">'
+        + '<div class="weekday-name">' + DAY_NAMES[d] + '</div>'
+        + '<div class="weekday-date">' + (dt.getMonth() + 1) + '/' + dt.getDate() + '</div>'
+        + '</div>';
+    }
+    headerEl.innerHTML = headerHtml;
+
+    // Time Axis
+    const maxPeriods = state.settings.maxPeriods || 12;
+    const axisEl = document.getElementById('time-axis');
+    let axisHtml = '';
+    for (let p = 1; p <= maxPeriods; p++) {
+      const slot = state.timeSlots[p - 1] || { start: '', end: '' };
+      axisHtml += '<div class="time-slot-label">'
+        + '<div class="time-slot-num">' + p + '</div>'
+        + '<div class="time-slot-clock">' + escapeHtml(slot.start) + '</div>'
+        + '</div>';
+    }
+    axisEl.innerHTML = axisHtml;
+
+    // Days Canvas
+    const canvasEl = document.getElementById('days-canvas');
+    canvasEl.className = 'days-canvas' + (showWeekends ? '' : ' five-days');
+    canvasEl.innerHTML = '';
+
+    const slotHeight = 58;
+    for (let d = 1; d <= dayCount; d++) {
+      const col = document.createElement('div');
+      const isTod = isSameDate(dates[d - 1], today);
+      col.className = 'day-column' + (isTod ? ' is-today' : '');
+
+      for (let p = 1; p <= maxPeriods; p++) {
+        const cell = document.createElement('div');
+        cell.className = 'day-grid-cell';
+        cell.addEventListener('click', () => {
+          haptic('tick');
+          openCourseForm(null, { day: d, startPeriod: p, endPeriod: Math.min(maxPeriods, p + 1) });
+        });
+        col.appendChild(cell);
+      }
+
+      // Filter courses for this day
+      const dayCourses = state.courses.filter(c => {
+        if (c.day !== d) return false;
+        const active = (c.weeks || []).includes(viewingWeek);
+        return active || state.settings.showInactiveCourses;
+      });
+
+      // Render inactive first, active on top
+      dayCourses.sort((a, b) => {
+        const aAct = (a.weeks || []).includes(viewingWeek) ? 1 : 0;
+        const bAct = (b.weeks || []).includes(viewingWeek) ? 1 : 0;
+        return aAct - bAct;
+      });
+
+      dayCourses.forEach(course => {
+        const active = (course.weeks || []).includes(viewingWeek);
+        const startP = Math.max(1, Math.min(maxPeriods, course.startPeriod));
+        const endP = Math.max(startP, Math.min(maxPeriods, course.endPeriod));
+        const topPx = (startP - 1) * slotHeight + 2;
+        const heightPx = (endP - startP + 1) * slotHeight - 4;
+
+        const block = document.createElement('div');
+        block.className = 'course-block c-' + (course.color || 'indigo') + (active ? '' : ' inactive-week');
+        block.style.top = topPx + 'px';
+        block.style.height = heightPx + 'px';
+
+        block.innerHTML =
+          (active ? '' : '<span class="course-block-badge">非本周</span>')
+          + '<div class="course-block-title">' + escapeHtml(course.name) + '</div>'
+          + '<div>'
+          + (course.room ? '<div class="course-block-meta">@' + escapeHtml(course.room) + '</div>' : '')
+          + (course.teacher && (endP - startP >= 1) ? '<div class="course-block-meta">' + escapeHtml(course.teacher) + '</div>' : '')
+          + '</div>';
+
+        block.addEventListener('click', (e) => {
+          e.stopPropagation();
+          haptic('tap');
+          openCourseDetail(course.id);
+        });
+        col.appendChild(block);
+      });
+
+      canvasEl.appendChild(col);
+    }
+  }
+
+  /* ================= RENDER TODAY VIEW ================= */
+  function parseHMToMin(hm) {
+    const parts = String(hm || '08:00').split(':');
+    return (parseInt(parts[0], 10) || 0) * 60 + (parseInt(parts[1], 10) || 0);
+  }
+
+  function renderToday() {
+    const now = new Date();
+    const actualWeek = computeActualWeek();
+    const todayDow = now.getDay() === 0 ? 7 : now.getDay();
+    const nowMin = now.getHours() * 60 + now.getMinutes();
+
+    const todayCourses = state.courses
+      .filter(c => c.day === todayDow && (c.weeks || []).includes(actualWeek))
+      .sort((a, b) => a.startPeriod - b.startPeriod);
+
+    const tomorrowDow = todayDow === 7 ? 1 : todayDow + 1;
+    const tomorrowWeek = todayDow === 7 ? actualWeek + 1 : actualWeek;
+    const tomorrowCourses = state.courses
+      .filter(c => c.day === tomorrowDow && (c.weeks || []).includes(tomorrowWeek))
+      .sort((a, b) => a.startPeriod - b.startPeriod);
+
+    let statusText = '今日无课，好好休息';
+    if (todayCourses.length > 0) {
+      let ongoing = null;
+      let upcoming = null;
+      for (const c of todayCourses) {
+        const sSlot = state.timeSlots[c.startPeriod - 1] || { start: '08:00' };
+        const eSlot = state.timeSlots[c.endPeriod - 1] || { end: '09:40' };
+        const sMin = parseHMToMin(sSlot.start);
+        const eMin = parseHMToMin(eSlot.end);
+        if (nowMin >= sMin && nowMin <= eMin) { ongoing = c; break; }
+        if (nowMin < sMin && !upcoming) { upcoming = { c, diff: sMin - nowMin }; }
+      }
+      if (ongoing) statusText = '正在上课 · ' + ongoing.name;
+      else if (upcoming) {
+        const h = Math.floor(upcoming.diff / 60);
+        const m = upcoming.diff % 60;
+        statusText = '距下节还有 ' + (h > 0 ? h + '小时' : '') + m + '分钟';
+      } else {
+        statusText = '今日课程已全部结束';
+      }
+    }
+
+    const dateStr = (now.getMonth() + 1) + '月' + now.getDate() + '日 ' + DAY_NAMES[todayDow];
+    document.getElementById('today-top-sub').textContent = '第 ' + actualWeek + ' 周 · ' + dateStr;
+
+    const container = document.getElementById('today-scroll-content');
+    let html = '<div class="today-hero">'
+      + '<div class="today-hero-top">'
+      + '<div><div class="today-date-big">' + escapeHtml(dateStr) + '</div>'
+      + '<div class="top-bar-sub" style="margin-top:4px;">第 ' + actualWeek + ' 周 · 今日共 ' + todayCourses.length + ' 门课</div></div>'
+      + '<div class="today-status-chip">' + escapeHtml(statusText) + '</div>'
+      + '</div></div>';
+
+    if (todayCourses.length === 0) {
+      html += '<div class="glass-card empty-state">'
+        + '<div class="empty-state-icon">☀️</div>'
+        + '<div class="empty-state-title">今天没有安排课程</div>'
+        + '<div>点击右上角「加课」或前往「导入」批量导入课表</div>'
+        + '</div>';
+    } else {
+      html += '<div class="section-label">今日课程时间轴</div>';
+      todayCourses.forEach(c => {
+        const sSlot = state.timeSlots[c.startPeriod - 1] || { start: '--:--' };
+        const eSlot = state.timeSlots[c.endPeriod - 1] || { end: '--:--' };
+        html += '<div class="today-item" data-detail-id="' + escapeHtml(c.id) + '">'
+          + '<div class="today-time-col">'
+          + '<div class="today-time-start">' + escapeHtml(sSlot.start) + '</div>'
+          + '<div class="today-time-end">' + escapeHtml(eSlot.end) + '</div>'
+          + '</div>'
+          + '<div class="today-course-card c-' + (c.color || 'indigo') + '">'
+          + '<div class="today-course-title"><span>' + escapeHtml(c.name) + '</span><span style="font-size:11px;opacity:0.85;">第 ' + c.startPeriod + '-' + c.endPeriod + ' 节</span></div>'
+          + '<div class="today-course-meta">'
+          + (c.room ? '<span>📍 ' + escapeHtml(c.room) + '</span>' : '')
+          + (c.teacher ? '<span>👤 ' + escapeHtml(c.teacher) + '</span>' : '')
+          + '</div></div></div>';
+      });
+    }
+
+    html += '<div class="section-label">明日预告 (' + DAY_NAMES[tomorrowDow] + ')</div>';
+    if (tomorrowCourses.length === 0) {
+      html += '<div class="glass-card" style="color:var(--text-secondary);text-align:center;">明天无课</div>';
+    } else {
+      html += '<div class="glass-card">';
+      tomorrowCourses.forEach(c => {
+        const sSlot = state.timeSlots[c.startPeriod - 1] || { start: '--:--' };
+        html += '<div class="setting-row" data-detail-id="' + escapeHtml(c.id) + '" style="cursor:pointer;">'
+          + '<div><div class="setting-label">' + escapeHtml(c.name) + '</div>'
+          + '<div class="setting-hint">第 ' + c.startPeriod + '-' + c.endPeriod + ' 节 (' + escapeHtml(sSlot.start) + ')' + (c.room ? ' · ' + escapeHtml(c.room) : '') + '</div></div>'
+          + '<span style="color:var(--text-muted);font-size:12px;">详情 ›</span>'
+          + '</div>';
+      });
+      html += '</div>';
+    }
+
+    container.innerHTML = html;
+    container.querySelectorAll('[data-detail-id]').forEach(el => {
+      el.addEventListener('click', () => {
+        haptic('tap');
+        openCourseDetail(el.dataset.detailId);
+      });
+    });
+  }
+
+  /* ================= COURSE DETAIL & FORM ================= */
+  function openCourseDetail(courseId) {
+    const c = state.courses.find(x => x.id === courseId);
+    if (!c) return;
+    selectedCourseId = courseId;
+    const sSlot = state.timeSlots[c.startPeriod - 1] || { start: '' };
+    const eSlot = state.timeSlots[c.endPeriod - 1] || { end: '' };
+    const timeRange = (sSlot.start && eSlot.end) ? (' (' + sSlot.start + ' - ' + eSlot.end + ')') : '';
+    const weeksLabel = window.ClassFlowParsers.formatWeeksLabel(c.weeks);
+
+    document.getElementById('detail-content').innerHTML =
+      '<div style="display:flex;align-items:center;gap:10px;margin-bottom:14px;">'
+      + '<span style="width:12px;height:36px;border-radius:6px;background:' + (SWATCH_HEX[c.color] || SWATCH_HEX.indigo) + ';"></span>'
+      + '<div><div style="font-size:19px;font-weight:800;">' + escapeHtml(c.name) + '</div>'
+      + '<div style="font-size:12px;color:var(--text-secondary);">' + DAY_NAMES[c.day] + ' 第 ' + c.startPeriod + '-' + c.endPeriod + ' 节' + escapeHtml(timeRange) + '</div></div>'
+      + '</div>'
+      + '<div class="glass-card" style="margin-bottom:0;">'
+      + '<div class="setting-row"><span class="setting-hint" style="margin:0;">教室</span><span class="setting-label">' + escapeHtml(c.room || '未填写') + '</span></div>'
+      + '<div class="setting-row"><span class="setting-hint" style="margin:0;">教师</span><span class="setting-label">' + escapeHtml(c.teacher || '未填写') + '</span></div>'
+      + '<div class="setting-row"><span class="setting-hint" style="margin:0;">周次</span><span class="setting-label">' + escapeHtml(weeksLabel) + '</span></div>'
+      + (c.note ? '<div class="setting-row"><span class="setting-hint" style="margin:0;">备注</span><span class="setting-label" style="max-width:72%;text-align:right;">' + escapeHtml(c.note) + '</span></div>' : '')
+      + '</div>';
+
+    openModal('modal-course-detail');
+  }
+
+  function renderFormWeekChips() {
+    const totalWeeks = state.settings.totalWeeks || 20;
+    const container = document.getElementById('week-chips-container');
+    container.innerHTML = '';
+    for (let w = 1; w <= totalWeeks; w++) {
+      const btn = document.createElement('button');
+      btn.type = 'button';
+      btn.className = 'week-chip' + (formState.weeks.includes(w) ? ' selected' : '');
+      btn.textContent = String(w);
+      btn.addEventListener('click', () => {
+        haptic('tick');
+        if (formState.weeks.includes(w)) {
+          formState.weeks = formState.weeks.filter(x => x !== w);
+        } else {
+          formState.weeks.push(w);
+          formState.weeks.sort((a, b) => a - b);
+        }
+        renderFormWeekChips();
+      });
+      container.appendChild(btn);
+    }
+  }
+
+  function renderColorSwatches() {
+    const container = document.getElementById('color-swatches');
+    container.innerHTML = '';
+    window.ClassFlowParsers.COLORS.forEach(col => {
+      const btn = document.createElement('button');
+      btn.type = 'button';
+      btn.className = 'color-swatch' + (formState.color === col ? ' selected' : '');
+      btn.style.background = SWATCH_HEX[col];
+      btn.setAttribute('aria-label', col);
+      btn.addEventListener('click', () => {
+        haptic('tick');
+        formState.color = col;
+        renderColorSwatches();
+      });
+      container.appendChild(btn);
+    });
+  }
+
+  function syncFormPickersUI() {
+    document.getElementById('val-f-day').textContent = DAY_NAMES[formState.day] || '周一';
+    document.getElementById('val-f-start').textContent = '第 ' + formState.startPeriod + ' 节';
+    document.getElementById('val-f-end').textContent = '第 ' + formState.endPeriod + ' 节';
+  }
+
+  function openCourseForm(courseId, preset) {
+    editingCourseId = courseId || null;
+    const totalWeeks = state.settings.totalWeeks || 20;
+    const defaultWeeks = [];
+    for (let w = 1; w <= Math.min(16, totalWeeks); w++) defaultWeeks.push(w);
+
+    if (editingCourseId) {
+      const c = state.courses.find(x => x.id === editingCourseId);
+      if (!c) return;
+      document.getElementById('form-modal-title').textContent = '编辑课程';
+      document.getElementById('f-name').value = c.name || '';
+      document.getElementById('f-room').value = c.room || '';
+      document.getElementById('f-teacher').value = c.teacher || '';
+      document.getElementById('f-note').value = c.note || '';
+      formState = {
+        day: c.day,
+        startPeriod: c.startPeriod,
+        endPeriod: c.endPeriod,
+        weeks: Array.isArray(c.weeks) ? c.weeks.slice() : defaultWeeks,
+        color: c.color || 'indigo'
+      };
+    } else {
+      document.getElementById('form-modal-title').textContent = '手动添加课程';
+      document.getElementById('f-name').value = '';
+      document.getElementById('f-room').value = '';
+      document.getElementById('f-teacher').value = '';
+      document.getElementById('f-note').value = '';
+      formState = {
+        day: (preset && preset.day) || 1,
+        startPeriod: (preset && preset.startPeriod) || 1,
+        endPeriod: (preset && preset.endPeriod) || 2,
+        weeks: defaultWeeks,
+        color: window.ClassFlowParsers.COLORS[state.courses.length % window.ClassFlowParsers.COLORS.length]
+      };
+    }
+
+    syncFormPickersUI();
+    renderFormWeekChips();
+    renderColorSwatches();
+    openModal('modal-course-form');
+  }
+
+  function saveCourseFromForm() {
+    const name = document.getElementById('f-name').value.trim();
+    if (!name) {
+      showToast('请输入课程名称');
+      return;
+    }
+    if (formState.weeks.length === 0) {
+      showToast('请至少选择一个上课周次');
+      return;
+    }
+    const payload = {
+      id: editingCourseId || ('c_' + Date.now().toString(36) + '_' + Math.random().toString(36).slice(2, 6)),
+      name: name,
+      room: document.getElementById('f-room').value.trim(),
+      teacher: document.getElementById('f-teacher').value.trim(),
+      day: formState.day,
+      startPeriod: formState.startPeriod,
+      endPeriod: Math.max(formState.startPeriod, formState.endPeriod),
+      weeks: formState.weeks.slice().sort((a, b) => a - b),
+      color: formState.color,
+      note: document.getElementById('f-note').value.trim(),
+      source: 'manual'
+    };
+
+    if (editingCourseId) {
+      const idx = state.courses.findIndex(c => c.id === editingCourseId);
+      if (idx >= 0) state.courses[idx] = payload;
+    } else {
+      state.courses.push(payload);
+    }
+
+    saveState();
+    closeModal('modal-course-form');
+    haptic('tap');
+    showToast(editingCourseId ? '课程已更新' : '已添加「' + name + '」');
+    renderTimetable();
+    if (activeTab === 'today') renderToday();
+  }
+
+  /* ================= IMPORT PIPELINE (EDU / HTML / CSV) ================= */
+  function readFileSmartEncoding(file) {
+    return new Promise((resolve, reject) => {
+      const reader = new FileReader();
+      reader.onload = () => {
+        try {
+          const buf = reader.result;
+          let text = new TextDecoder('utf-8', { fatal: false }).decode(buf);
+          // Fallback to GB18030 if UTF-8 produced replacement chars (common for Excel GBK CSV or older ZFSoft HTML)
+          const badCount = (text.match(/\uFFFD/g) || []).length;
+          if (badCount >= 2) {
+            try {
+              const gbkText = new TextDecoder('gb18030', { fatal: false }).decode(buf);
+              const gbkBad = (gbkText.match(/\uFFFD/g) || []).length;
+              if (gbkBad < badCount) text = gbkText;
+            } catch (_) {}
+          }
+          resolve(text);
+        } catch (err) {
+          reject(err);
+        }
+      };
+      reader.onerror = () => reject(reader.error || new Error('文件读取失败'));
+      reader.readAsArrayBuffer(file);
+    });
+  }
+
+  function openImportPreview(result) {
+    if (!result || !Array.isArray(result.courses) || result.courses.length === 0) {
+      const msg = (result && result.warnings && result.warnings[0]) || '未识别到有效课程数据';
+      showToast(msg);
+      return;
+    }
+    previewItems = result.courses.map(c => ({ course: c, selected: true }));
+    previewMeta = { detected: result.detected || '课表', warnings: result.warnings || [] };
+    renderImportPreview();
+    openModal('modal-import-preview');
+  }
+
+  function renderImportPreview() {
+    const selectedCount = previewItems.filter(x => x.selected).length;
+    const summaryEl = document.getElementById('preview-summary');
+    summaryEl.innerHTML =
+      '<div style="display:flex;justify-content:space-between;align-items:center;">'
+      + '<div><div style="font-weight:700;font-size:15px;">识别来源：' + escapeHtml(previewMeta.detected) + '</div>'
+      + '<div style="font-size:12px;color:var(--text-secondary);margin-top:2px;">共解析 ' + previewItems.length + ' 门课程，已勾选 ' + selectedCount + ' 门</div></div>'
+      + '</div>'
+      + (previewMeta.warnings.length > 0
+        ? '<div style="margin-top:8px;font-size:11px;color:var(--warning);">提示：' + escapeHtml(previewMeta.warnings.slice(0, 2).join('；')) + '</div>'
+        : '');
+
+    const listEl = document.getElementById('preview-list');
+    listEl.innerHTML = '';
+    previewItems.forEach((item, idx) => {
+      const c = item.course;
+      const row = document.createElement('div');
+      row.className = 'preview-item';
+      row.innerHTML =
+        '<div class="preview-check' + (item.selected ? ' checked' : '') + '">' + (item.selected ? '✓' : '') + '</div>'
+        + '<div style="flex:1;min-width:0;">'
+        + '<div style="font-weight:700;font-size:14px;">' + escapeHtml(c.name) + '</div>'
+        + '<div style="font-size:12px;color:var(--text-secondary);margin-top:2px;">'
+        + DAY_NAMES[c.day] + ' 第' + c.startPeriod + '-' + c.endPeriod + '节 · '
+        + escapeHtml(window.ClassFlowParsers.formatWeeksLabel(c.weeks))
+        + (c.room ? ' · ' + escapeHtml(c.room) : '')
+        + (c.teacher ? ' · ' + escapeHtml(c.teacher) : '')
+        + '</div></div>';
+      row.addEventListener('click', () => {
+        haptic('tick');
+        previewItems[idx].selected = !previewItems[idx].selected;
+        renderImportPreview();
+      });
+      listEl.appendChild(row);
+    });
+  }
+
+  function commitImport(mode) {
+    const chosen = previewItems.filter(x => x.selected).map(x => x.course);
+    if (chosen.length === 0) {
+      showToast('请至少勾选一门课程');
+      return;
+    }
+    const doApply = () => {
+      if (mode === 'replace') {
+        state.courses = chosen;
+      } else {
+        state.courses = state.courses.concat(chosen);
+      }
+      saveState();
+      closeModal('modal-import-preview');
+      closeModal('modal-edu-portal');
+      haptic('heavy');
+      showToast((mode === 'replace' ? '已覆盖导入 ' : '已追加导入 ') + chosen.length + ' 门课程');
+      switchTab('timetable');
+    };
+
+    if (mode === 'replace' && state.courses.length > 0) {
+      openConfirm(
+        '覆盖当前课表？',
+        '当前课表中已有 ' + state.courses.length + ' 门课程，覆盖后原课程将被替换为新导入的 ' + chosen.length + ' 门课程。',
+        '确认覆盖',
+        doApply,
+        true
+      );
+    } else {
+      doApply();
+    }
+  }
+
+  async function launchNativeEduPortal() {
+    let url = document.getElementById('edu-url-input').value.trim();
+    if (!url) {
+      showToast('请先输入学校教务系统网址');
+      return;
+    }
+    if (!/^https?:\/\//i.test(url)) {
+      url = 'https://' + url;
+      document.getElementById('edu-url-input').value = url;
+    }
+    state.settings.lastEduUrl = url;
+    saveState();
+
+    const plugin = window.Capacitor && window.Capacitor.Plugins && window.Capacitor.Plugins.EduPortal;
+    if (plugin && typeof plugin.openPortal === 'function') {
+      try {
+        const res = await plugin.openPortal({ url: url });
+        if (res && res.html) {
+          const parsed = window.ClassFlowParsers.parseHTML(res.html, 'edu');
+          openImportPreview(parsed);
+        } else if (res && res.cancelled) {
+          showToast('已退出教务导入页面');
+        }
+      } catch (err) {
+        showToast('教务浏览器启动失败：' + (err && err.message ? err.message : '未知错误'));
+      }
+    } else {
+      showToast('当前为网页预览模式，请使用下方「粘贴 HTML/JSON」或打包 App 使用内置教务浏览器');
+    }
+  }
+
+  /* ================= EXPORTS ================= */
+  function downloadTextFile(filename, content, mime) {
+    const blob = new Blob([content], { type: mime || 'text/plain;charset=utf-8' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = filename;
+    document.body.appendChild(a);
+    a.click();
+    setTimeout(() => {
+      document.body.removeChild(a);
+      URL.revokeObjectURL(url);
+    }, 300);
+  }
+
+  /* ================= SETTINGS & TIME SLOTS ================= */
+  function renderSettings() {
+    document.getElementById('setting-term-name').value = state.settings.termName || '';
+    document.getElementById('setting-start-date').value = state.settings.semesterStart || getCurrentMondayISO();
+    document.getElementById('val-total-weeks').textContent = (state.settings.totalWeeks || 20) + ' 周';
+    document.getElementById('val-max-periods').textContent = (state.settings.maxPeriods || 12) + ' 节';
+    document.getElementById('val-theme').textContent = state.settings.theme === 'light' ? '晨光浅色' : '暗夜流光';
+    document.getElementById('setting-course-count').textContent = '共 ' + state.courses.length + ' 门课程';
+
+    const tWeekends = document.getElementById('toggle-weekends');
+    tWeekends.classList.toggle('on', state.settings.showWeekends !== false);
+    tWeekends.setAttribute('aria-checked', String(state.settings.showWeekends !== false));
+
+    const tInactive = document.getElementById('toggle-inactive-courses');
+    tInactive.classList.toggle('on', state.settings.showInactiveCourses !== false);
+    tInactive.setAttribute('aria-checked', String(state.settings.showInactiveCourses !== false));
+  }
+
+  function openTimeSlotsEditor() {
+    const list = document.getElementById('time-slots-editor-list');
+    const maxP = state.settings.maxPeriods || 12;
+    let html = '<div class="glass-card">';
+    for (let i = 0; i < maxP; i++) {
+      const slot = state.timeSlots[i] || DEFAULT_TIME_SLOTS[i] || { start: '08:00', end: '08:45' };
+      html += '<div class="setting-row">'
+        + '<div class="setting-label">第 ' + (i + 1) + ' 节</div>'
+        + '<div style="display:flex;align-items:center;gap:6px;">'
+        + '<input type="time" class="form-input slot-start" data-idx="' + i + '" value="' + escapeHtml(slot.start) + '" style="width:104px;padding:6px 8px;">'
+        + '<span style="color:var(--text-muted);">-</span>'
+        + '<input type="time" class="form-input slot-end" data-idx="' + i + '" value="' + escapeHtml(slot.end) + '" style="width:104px;padding:6px 8px;">'
+        + '</div></div>';
+    }
+    html += '</div>';
+    list.innerHTML = html;
+    openModal('modal-time-slots');
+  }
+
+  /* ================= EVENT BINDINGS ================= */
+  function bindEvents() {
+    // Tabs
+    document.querySelectorAll('.tab-btn').forEach(btn => {
+      btn.addEventListener('click', () => switchTab(btn.dataset.tab));
+    });
+
+    // Timetable top controls
+    document.getElementById('btn-prev-week').addEventListener('click', () => {
+      if (viewingWeek > 1) { viewingWeek--; haptic('tick'); renderTimetable(); }
+    });
+    document.getElementById('btn-next-week').addEventListener('click', () => {
+      if (viewingWeek < (state.settings.totalWeeks || 20)) { viewingWeek++; haptic('tick'); renderTimetable(); }
+    });
+    document.getElementById('btn-back-today-week').addEventListener('click', () => {
+      viewingWeek = computeActualWeek();
+      haptic('tick');
+      renderTimetable();
+    });
+    document.getElementById('btn-week-picker').addEventListener('click', () => {
+      const total = state.settings.totalWeeks || 20;
+      const actual = computeActualWeek();
+      const opts = [];
+      for (let w = 1; w <= total; w++) {
+        opts.push({ value: w, label: '第 ' + w + ' 周' + (w === actual ? ' (本周)' : '') });
+      }
+      openPicker('切换周次', opts, viewingWeek, (val) => {
+        viewingWeek = parseInt(val, 10);
+        renderTimetable();
+      });
+    });
+    document.getElementById('btn-add-course').addEventListener('click', () => {
+      haptic('tap');
+      openCourseForm(null);
+    });
+    document.getElementById('btn-today-add').addEventListener('click', () => {
+      haptic('tap');
+      const now = new Date();
+      openCourseForm(null, { day: now.getDay() === 0 ? 7 : now.getDay(), startPeriod: 1, endPeriod: 2 });
+    });
+
+    // Course Detail Modal
+    document.getElementById('modal-course-detail').addEventListener('click', (e) => {
+      if (e.target.id === 'modal-course-detail') closeModal('modal-course-detail');
+    });
+    document.getElementById('btn-detail-edit').addEventListener('click', () => {
+      closeModal('modal-course-detail');
+      openCourseForm(selectedCourseId);
+    });
+    document.getElementById('btn-detail-delete').addEventListener('click', () => {
+      const c = state.courses.find(x => x.id === selectedCourseId);
+      if (!c) return;
+      openConfirm('删除课程', '确定删除「' + c.name + '」吗？此操作无法撤销。', '删除', () => {
+        state.courses = state.courses.filter(x => x.id !== selectedCourseId);
+        saveState();
+        closeModal('modal-course-detail');
+        haptic('heavy');
+        showToast('已删除「' + c.name + '」');
+        renderTimetable();
+        if (activeTab === 'today') renderToday();
+      }, true);
+    });
+
+    // Course Form Modal
+    document.getElementById('btn-form-close').addEventListener('click', () => closeModal('modal-course-form'));
+    document.getElementById('btn-form-save').addEventListener('click', saveCourseFromForm);
+
+    document.getElementById('btn-pick-day').addEventListener('click', () => {
+      const opts = [1,2,3,4,5,6,7].map(d => ({ value: d, label: DAY_NAMES[d] }));
+      openPicker('选择星期', opts, formState.day, (val) => {
+        formState.day = parseInt(val, 10);
+        syncFormPickersUI();
+      });
+    });
+    document.getElementById('btn-pick-start-period').addEventListener('click', () => {
+      const maxP = state.settings.maxPeriods || 12;
+      const opts = [];
+      for (let p = 1; p <= maxP; p++) opts.push({ value: p, label: '第 ' + p + ' 节' });
+      openPicker('开始节次', opts, formState.startPeriod, (val) => {
+        formState.startPeriod = parseInt(val, 10);
+        if (formState.endPeriod < formState.startPeriod) formState.endPeriod = formState.startPeriod;
+        syncFormPickersUI();
+      });
+    });
+    document.getElementById('btn-pick-end-period').addEventListener('click', () => {
+      const maxP = state.settings.maxPeriods || 12;
+      const opts = [];
+      for (let p = formState.startPeriod; p <= maxP; p++) opts.push({ value: p, label: '第 ' + p + ' 节' });
+      openPicker('结束节次', opts, formState.endPeriod, (val) => {
+        formState.endPeriod = parseInt(val, 10);
+        syncFormPickersUI();
+      });
+    });
+
+    document.querySelectorAll('[data-week-preset]').forEach(btn => {
+      btn.addEventListener('click', () => {
+        haptic('tick');
+        const total = state.settings.totalWeeks || 20;
+        const mode = btn.dataset.weekPreset;
+        if (mode === 'clear') {
+          formState.weeks = [];
+        } else {
+          formState.weeks = [];
+          for (let w = 1; w <= total; w++) {
+            if (mode === 'all' || (mode === 'odd' && w % 2 === 1) || (mode === 'even' && w % 2 === 0)) {
+              formState.weeks.push(w);
+            }
+          }
+        }
+        renderFormWeekChips();
+      });
+    });
+
+    // Import Hub
+    document.getElementById('btn-open-edu-portal').addEventListener('click', () => {
+      document.getElementById('edu-url-input').value = state.settings.lastEduUrl || '';
+      openModal('modal-edu-portal');
+    });
+    document.getElementById('btn-edu-close').addEventListener('click', () => closeModal('modal-edu-portal'));
+    document.querySelectorAll('[data-edu-preset]').forEach(btn => {
+      btn.addEventListener('click', () => {
+        haptic('tick');
+        const map = {
+          zf: 'https://jwglxt.example.edu.cn/',
+          qz: 'https://jwxt.example.edu.cn/jsxsd/',
+          urp: 'https://urp.example.edu.cn/',
+          custom: 'https://'
+        };
+        const input = document.getElementById('edu-url-input');
+        if (!input.value.trim() || input.value.includes('example.edu.cn')) {
+          input.value = map[btn.dataset.eduPreset] || 'https://';
+        }
+        input.focus();
+        showToast('请将网址替换为你的学校教务地址');
+      });
+    });
+    document.getElementById('btn-launch-edu-webview').addEventListener('click', launchNativeEduPortal);
+    document.getElementById('btn-parse-pasted-edu').addEventListener('click', () => {
+      const raw = document.getElementById('edu-paste-html').value.trim();
+      if (!raw) { showToast('请先粘贴 HTML 源码或 JSON'); return; }
+      const parsed = window.ClassFlowParsers.parseHTML(raw, 'edu');
+      openImportPreview(parsed);
+    });
+    document.getElementById('btn-copy-bookmarklet').addEventListener('click', () => {
+      const script = "javascript:(function(){var h=document.documentElement.outerHTML;document.querySelectorAll('iframe').forEach(function(f){try{h+='\\n'+f.contentDocument.documentElement.outerHTML;}catch(e){}});navigator.clipboard.writeText(h).then(function(){alert('课表源码已复制，请返回 ClassFlow 粘贴解析');});})();";
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        navigator.clipboard.writeText(script).then(() => showToast('已复制浏览器提取脚本')).catch(() => showToast('复制失败，请手动复制'));
+      } else {
+        showToast('当前环境不支持剪贴板 API');
+      }
+    });
+
+    // HTML File Import
+    const htmlInput = document.getElementById('input-file-html');
+    document.getElementById('btn-pick-html').addEventListener('click', () => { htmlInput.value = ''; htmlInput.click(); });
+    htmlInput.addEventListener('change', async () => {
+      const file = htmlInput.files && htmlInput.files[0];
+      if (!file) return;
+      try {
+        const text = await readFileSmartEncoding(file);
+        const parsed = window.ClassFlowParsers.parseHTML(text, 'html');
+        openImportPreview(parsed);
+      } catch (err) {
+        showToast('读取 HTML 文件失败');
+      }
+    });
+    document.getElementById('btn-demo-html').addEventListener('click', () => {
+      const parsed = window.ClassFlowParsers.parseHTML(window.ClassFlowParsers.SAMPLE_HTML, 'html');
+      openImportPreview(parsed);
+    });
+
+    // CSV File Import
+    const csvInput = document.getElementById('input-file-csv');
+    document.getElementById('btn-pick-csv').addEventListener('click', () => { csvInput.value = ''; csvInput.click(); });
+    csvInput.addEventListener('change', async () => {
+      const file = csvInput.files && csvInput.files[0];
+      if (!file) return;
+      try {
+        const text = await readFileSmartEncoding(file);
+        const parsed = window.ClassFlowParsers.parseCSV(text);
+        openImportPreview(parsed);
+      } catch (err) {
+        showToast('读取 CSV 文件失败');
+      }
+    });
+    document.getElementById('btn-demo-csv').addEventListener('click', () => {
+      const parsed = window.ClassFlowParsers.parseCSV(window.ClassFlowParsers.SAMPLE_CSV);
+      openImportPreview(parsed);
+    });
+    document.getElementById('btn-download-csv-tpl').addEventListener('click', () => {
+      downloadTextFile('ClassFlow_课表模板.csv', '\uFEFF' + window.ClassFlowParsers.SAMPLE_CSV, 'text/csv;charset=utf-8');
+      showToast('已下载 CSV 导入模板');
+    });
+
+    // Exporters
+    document.getElementById('btn-export-csv').addEventListener('click', () => {
+      if (state.courses.length === 0) { showToast('当前没有可导出的课程'); return; }
+      downloadTextFile('ClassFlow_课表导出.csv', window.ClassFlowParsers.toCSV(state.courses), 'text/csv;charset=utf-8');
+      showToast('已导出 CSV 文件');
+    });
+    document.getElementById('btn-export-ics').addEventListener('click', () => {
+      if (state.courses.length === 0) { showToast('当前没有可导出的课程'); return; }
+      const ics = window.ClassFlowParsers.toICS(state.courses, state.settings.semesterStart, state.timeSlots);
+      downloadTextFile('ClassFlow_课表日历.ics', ics, 'text/calendar;charset=utf-8');
+      showToast('已导出 ICS 日历文件');
+    });
+    document.getElementById('btn-export-json').addEventListener('click', () => {
+      downloadTextFile('ClassFlow_备份.json', JSON.stringify(state.courses, null, 2), 'application/json;charset=utf-8');
+      showToast('已导出 JSON 备份');
+    });
+
+    // Import Preview Modal
+    document.getElementById('btn-preview-close').addEventListener('click', () => closeModal('modal-import-preview'));
+    document.getElementById('btn-preview-toggle-all').addEventListener('click', () => {
+      const allSel = previewItems.every(x => x.selected);
+      previewItems.forEach(x => { x.selected = !allSel; });
+      renderImportPreview();
+    });
+    document.getElementById('btn-import-append').addEventListener('click', () => commitImport('append'));
+    document.getElementById('btn-import-replace').addEventListener('click', () => commitImport('replace'));
+
+    // Settings
+    document.getElementById('setting-term-name').addEventListener('change', (e) => {
+      state.settings.termName = e.target.value.trim() || '本学期';
+      saveState();
+      renderTimetable();
+    });
+    document.getElementById('setting-start-date').addEventListener('change', (e) => {
+      if (e.target.value) {
+        state.settings.semesterStart = e.target.value;
+        viewingWeek = computeActualWeek();
+        saveState();
+        renderTimetable();
+        showToast('已更新开学日期，当前为第 ' + viewingWeek + ' 周');
+      }
+    });
+    document.getElementById('btn-pick-total-weeks').addEventListener('click', () => {
+      const opts = [12, 16, 18, 20, 22, 24].map(n => ({ value: n, label: n + ' 周' }));
+      openPicker('本学期总周数', opts, state.settings.totalWeeks, (val) => {
+        state.settings.totalWeeks = parseInt(val, 10);
+        saveState();
+        renderSettings();
+        renderTimetable();
+      });
+    });
+    document.getElementById('btn-pick-max-periods').addEventListener('click', () => {
+      const opts = [8, 10, 11, 12, 13, 14].map(n => ({ value: n, label: n + ' 节' }));
+      openPicker('每日最大节数', opts, state.settings.maxPeriods, (val) => {
+        state.settings.maxPeriods = parseInt(val, 10);
+        saveState();
+        renderSettings();
+        renderTimetable();
+      });
+    });
+    document.getElementById('btn-open-time-slots').addEventListener('click', openTimeSlotsEditor);
+    document.getElementById('btn-slots-close').addEventListener('click', () => closeModal('modal-time-slots'));
+    document.getElementById('btn-slots-save').addEventListener('click', () => {
+      const starts = document.querySelectorAll('#time-slots-editor-list .slot-start');
+      const ends = document.querySelectorAll('#time-slots-editor-list .slot-end');
+      starts.forEach((el, i) => {
+        if (!state.timeSlots[i]) state.timeSlots[i] = { start: '08:00', end: '08:45' };
+        state.timeSlots[i].start = el.value || '08:00';
+      });
+      ends.forEach((el, i) => {
+        if (!state.timeSlots[i]) state.timeSlots[i] = { start: '08:00', end: '08:45' };
+        state.timeSlots[i].end = el.value || '08:45';
+      });
+      saveState();
+      closeModal('modal-time-slots');
+      renderTimetable();
+      showToast('作息时间表已保存');
+    });
+
+    document.getElementById('toggle-weekends').addEventListener('click', () => {
+      haptic('tick');
+      state.settings.showWeekends = !state.settings.showWeekends;
+      saveState();
+      renderSettings();
+      renderTimetable();
+    });
+    document.getElementById('toggle-inactive-courses').addEventListener('click', () => {
+      haptic('tick');
+      state.settings.showInactiveCourses = !state.settings.showInactiveCourses;
+      saveState();
+      renderSettings();
+      renderTimetable();
+    });
+    document.getElementById('btn-pick-theme').addEventListener('click', () => {
+      openPicker('选择界面主题', [
+        { value: 'dark', label: '暗夜流光 (深色)' },
+        { value: 'light', label: '晨光浅色 (浅色)' }
+      ], state.settings.theme, (val) => {
+        state.settings.theme = val;
+        saveState();
+        applyTheme();
+        renderSettings();
+      });
+    });
+
+    document.getElementById('btn-clear-all').addEventListener('click', () => {
+      if (state.courses.length === 0) { showToast('当前课表已经是空的'); return; }
+      openConfirm(
+        '清空全部课程？',
+        '将永久删除当前课表中的全部 ' + state.courses.length + ' 门课程，建议先在「导入」页备份 JSON 或 CSV。',
+        '确认清空',
+        () => {
+          state.courses = [];
+          saveState();
+          haptic('heavy');
+          showToast('已清空全部课程');
+          renderSettings();
+          renderTimetable();
+        },
+        true
+      );
+    });
+
+    // Picker & Confirm dismiss
+    document.getElementById('btn-picker-close').addEventListener('click', () => closeModal('modal-ios-picker'));
+    document.getElementById('modal-ios-picker').addEventListener('click', (e) => {
+      if (e.target.id === 'modal-ios-picker') closeModal('modal-ios-picker');
+    });
+    document.getElementById('btn-confirm-cancel').addEventListener('click', () => closeModal('modal-confirm'));
+    document.getElementById('modal-confirm').addEventListener('click', (e) => {
+      if (e.target.id === 'modal-confirm') closeModal('modal-confirm');
+    });
+    document.getElementById('btn-confirm-ok').addEventListener('click', () => {
+      const cb = confirmCallback;
+      confirmCallback = null;
+      closeModal('modal-confirm');
+      if (typeof cb === 'function') cb();
+    });
+  }
+
+  /* ================= INIT ================= */
+  applyTheme();
+  bindEvents();
+  renderTimetable();
+  renderSettings();
+})();

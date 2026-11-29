@@ -1,0 +1,41 @@
+# 依赖
+node_modules/
+package-lock.json.bak
+
+# Android 构建产物
+android/.gradle/
+android/build/
+android/app/build/
+android/app/src/main/assets/public/
+android/local.properties
+android/captures/
+*.apk
+*.aab
+*.jks
+*.keystore
+keystore.properties
+
+# iOS 构建产物
+ios/App/Pods/
+ios/App/build/
+ios/App/DerivedData/
+ios/App/App.xcworkspace/xcuserdata/
+ios/App/App.xcodeproj/xcuserdata/
+ios/App/App.xcodeproj/project.xcworkspace/xcuserdata/
+*.ipa
+*.dSYM.zip
+
+# 编辑器 / 系统
+.idea/
+.vs/
+.vscode/*
+!.vscode/settings.json
+!.vscode/extensions.json
+*.iml
+.DS_Store
+Thumbs.db
+*.log
+
+# 临时
+dist/
+tmp/

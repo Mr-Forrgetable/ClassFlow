@@ -1,0 +1,469 @@
+<!DOCTYPE html>
+<html lang="zh-CN" data-theme="dark">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="apple-mobile-web-app-title" content="ClassFlow">
+  <meta name="theme-color" content="#0f141e">
+  <title>ClassFlow 课程表</title>
+  <link rel="manifest" href="manifest.json">
+  <link rel="apple-touch-icon" href="icons/apple-touch-icon-180.png">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="format-detection" content="telephone=no">
+  <link rel="stylesheet" href="css/app.css">
+</head>
+<body>
+  <div class="app-shell">
+    <main class="view-container">
+
+      <!-- TAB 1: 周课表 -->
+      <section id="view-timetable" class="view-panel active" aria-label="周课表">
+        <header class="top-bar">
+          <div>
+            <div class="top-bar-title">
+              <button id="btn-week-picker" class="pill-btn" style="height:34px;padding:0 11px;">
+                <span id="label-current-week">第 1 周</span>
+                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="m6 9 6 6 6-6"/></svg>
+              </button>
+              <button id="btn-back-today-week" class="pill-btn accent-soft small hidden">回本周</button>
+            </div>
+            <div id="label-term-sub" class="top-bar-sub">2026 秋季学期 · 本周 0 节课</div>
+          </div>
+          <div class="week-nav">
+            <button id="btn-prev-week" class="icon-btn" aria-label="上一周">
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"><path d="m15 18-6-6 6-6"/></svg>
+            </button>
+            <button id="btn-next-week" class="icon-btn" aria-label="下一周">
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"><path d="m9 18 6-6-6-6"/></svg>
+            </button>
+            <button id="btn-add-course" class="icon-btn primary" aria-label="手动添加课程">
+              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg>
+            </button>
+          </div>
+        </header>
+
+        <div class="timetable-wrap">
+          <div id="weekday-header" class="weekday-header"></div>
+          <div class="timetable-scroll">
+            <div class="timetable-body">
+              <div id="time-axis" class="time-axis"></div>
+              <div id="days-canvas" class="days-canvas"></div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- TAB 2: 今日课程 -->
+      <section id="view-today" class="view-panel" aria-label="今日课程">
+        <header class="top-bar">
+          <div>
+            <div class="top-bar-title">今日日程</div>
+            <div id="today-top-sub" class="top-bar-sub">实时节次状态</div>
+          </div>
+          <button id="btn-today-add" class="pill-btn accent-soft">
+            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg>
+            <span>加课</span>
+          </button>
+        </header>
+        <div class="view-scroll" id="today-scroll-content"></div>
+      </section>
+
+      <!-- TAB 3: 导入与导出 -->
+      <section id="view-import" class="view-panel" aria-label="导入课程">
+        <header class="top-bar">
+          <div>
+            <div class="top-bar-title">导入中心</div>
+            <div class="top-bar-sub">支持教务系统 / HTML / CSV 多通道导入</div>
+          </div>
+        </header>
+        <div class="view-scroll">
+          <div class="section-label">在线与文件导入</div>
+
+          <button id="btn-open-edu-portal" class="import-method-card">
+            <div class="import-icon-box" style="background:rgba(99,140,255,0.18);color:#638cff;">
+              <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><path d="M2 12h20"/><path d="M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z"/></svg>
+            </div>
+            <div class="import-method-info">
+              <div class="import-method-title">教务系统导入 <span class="import-tag">内置浏览器</span></div>
+              <div class="import-method-desc">适配正方、强智、URP及自定义高校教务，登录后一键提取当前页课表</div>
+            </div>
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="m9 18 6-6-6-6"/></svg>
+          </button>
+
+          <div class="glass-card" style="padding:14px 16px;">
+            <div style="display:flex;align-items:center;gap:14px;">
+              <div class="import-icon-box" style="background:rgba(16,185,129,0.18);color:#34d399;">
+                <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="16 18 22 12 16 6"/><polyline points="8 6 2 12 8 18"/></svg>
+              </div>
+              <div class="import-method-info">
+                <div class="import-method-title">HTML 网页导入</div>
+                <div class="import-method-desc">选择从浏览器保存的 .html / .htm 课表文件，自动识别表格与周次</div>
+              </div>
+            </div>
+            <div class="action-row">
+              <button id="btn-pick-html" class="btn btn-primary btn-sm" style="flex:1;">选择 HTML 文件</button>
+              <button id="btn-demo-html" class="btn btn-secondary btn-sm">体验示例 HTML</button>
+            </div>
+            <input id="input-file-html" type="file" accept=".html,.htm,.mhtml,.txt,.json" class="hidden">
+          </div>
+
+          <div class="glass-card" style="padding:14px 16px;">
+            <div style="display:flex;align-items:center;gap:14px;">
+              <div class="import-icon-box" style="background:rgba(245,158,11,0.18);color:#fbbf24;">
+                <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="8" y1="13" x2="16" y2="13"/><line x1="8" y1="17" x2="16" y2="17"/></svg>
+              </div>
+              <div class="import-method-info">
+                <div class="import-method-title">CSV 表格导入</div>
+                <div class="import-method-desc">自动识别 UTF-8 与 Excel GBK 编码，支持中英文表头批量导入</div>
+              </div>
+            </div>
+            <div class="action-row">
+              <button id="btn-pick-csv" class="btn btn-primary btn-sm" style="flex:1;">选择 CSV 文件</button>
+              <button id="btn-demo-csv" class="btn btn-secondary btn-sm">示例 CSV</button>
+              <button id="btn-download-csv-tpl" class="btn btn-secondary btn-sm">下载模板</button>
+            </div>
+            <input id="input-file-csv" type="file" accept=".csv,text/csv,text/plain" class="hidden">
+          </div>
+
+          <div class="section-label">导出与跨设备同步</div>
+          <div class="glass-card">
+            <div class="setting-hint" style="margin-top:0;margin-bottom:12px;">
+              可将当前课表导出为标准 CSV 表格、JSON 备份，或导出为 Apple / Google 日历通用 .ics 文件。
+            </div>
+            <div class="form-row-3">
+              <button id="btn-export-csv" class="btn btn-secondary btn-sm">导出 CSV</button>
+              <button id="btn-export-ics" class="btn btn-secondary btn-sm">导出 ICS 日历</button>
+              <button id="btn-export-json" class="btn btn-secondary btn-sm">备份 JSON</button>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- TAB 4: 设置 -->
+      <section id="view-settings" class="view-panel" aria-label="设置">
+        <header class="top-bar">
+          <div>
+            <div class="top-bar-title">课表设置</div>
+            <div class="top-bar-sub">学期参数、作息时间与外观</div>
+          </div>
+        </header>
+        <div class="view-scroll">
+          <div class="section-label">学期与作息</div>
+          <div class="glass-card">
+            <div class="setting-row">
+              <div>
+                <div class="setting-label">学期名称</div>
+                <div class="setting-hint">显示在首页顶部</div>
+              </div>
+              <input id="setting-term-name" class="form-input" style="width:155px;padding:7px 10px;text-align:right;" value="2026 秋季学期">
+            </div>
+            <div class="setting-row">
+              <div>
+                <div class="setting-label">开学第一周周一</div>
+                <div class="setting-hint">用于自动计算当前周次与日期</div>
+              </div>
+              <input id="setting-start-date" type="date" class="form-input" style="width:155px;padding:7px 10px;">
+            </div>
+            <div class="setting-row">
+              <div>
+                <div class="setting-label">本学期总周数</div>
+                <div class="setting-hint">支持 12 ~ 24 周</div>
+              </div>
+              <button id="btn-pick-total-weeks" class="picker-trigger">
+                <span id="val-total-weeks">20 周</span>
+                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="m6 9 6 6 6-6"/></svg>
+              </button>
+            </div>
+            <div class="setting-row">
+              <div>
+                <div class="setting-label">每日最大节数</div>
+                <div class="setting-hint">课表纵向行数</div>
+              </div>
+              <button id="btn-pick-max-periods" class="picker-trigger">
+                <span id="val-max-periods">12 节</span>
+                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="m6 9 6 6 6-6"/></svg>
+              </button>
+            </div>
+            <div class="setting-row">
+              <div>
+                <div class="setting-label">上下课时间表</div>
+                <div class="setting-hint">自定义每节课的起止时间</div>
+              </div>
+              <button id="btn-open-time-slots" class="btn btn-secondary btn-sm">编辑时间</button>
+            </div>
+          </div>
+
+          <div class="section-label">显示与外观</div>
+          <div class="glass-card">
+            <div class="setting-row">
+              <div>
+                <div class="setting-label">显示周六与周日</div>
+                <div class="setting-hint">关闭后仅展示周一至周五</div>
+              </div>
+              <button id="toggle-weekends" class="switch on" role="switch" aria-checked="true"></button>
+            </div>
+            <div class="setting-row">
+              <div>
+                <div class="setting-label">显示非本周课程</div>
+                <div class="setting-hint">以半透明虚线提示其他周次的课</div>
+              </div>
+              <button id="toggle-inactive-courses" class="switch on" role="switch" aria-checked="true"></button>
+            </div>
+            <div class="setting-row">
+              <div>
+                <div class="setting-label">界面主题</div>
+                <div class="setting-hint">暗夜流光 / 晨光浅色</div>
+              </div>
+              <button id="btn-pick-theme" class="picker-trigger">
+                <span id="val-theme">暗夜流光</span>
+                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="m6 9 6 6 6-6"/></svg>
+              </button>
+            </div>
+          </div>
+
+          <div class="section-label">数据管理</div>
+          <div class="glass-card">
+            <div class="setting-row">
+              <div>
+                <div class="setting-label">当前课程总数</div>
+                <div id="setting-course-count" class="setting-hint">共 0 门课程</div>
+              </div>
+              <button id="btn-clear-all" class="btn btn-danger btn-sm">清空全部课程</button>
+            </div>
+          </div>
+
+          <div style="text-align:center;color:var(--text-muted);font-size:11px;padding:8px 0 12px;">
+            ClassFlow v1.0.0 · Android &amp; iOS 跨平台离线初版
+          </div>
+        </div>
+      </section>
+    </main>
+
+    <!-- Bottom Tab Bar -->
+    <nav class="tabbar" aria-label="主导航">
+      <button class="tab-btn active" data-tab="timetable">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="18" rx="3"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/></svg>
+        <span>课表</span>
+      </button>
+      <button class="tab-btn" data-tab="today">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>
+        <span>今日</span>
+      </button>
+      <button class="tab-btn" data-tab="import">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+        <span>导入</span>
+      </button>
+      <button class="tab-btn" data-tab="settings">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9c.26.6.85 1 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
+        <span>设置</span>
+      </button>
+    </nav>
+  </div>
+
+  <!-- MODAL 1 (z-40): 课程详情弹窗 -->
+  <div id="modal-course-detail" class="modal-backdrop">
+    <div class="sheet-panel">
+      <div class="sheet-handle"></div>
+      <div id="detail-content"></div>
+      <div class="action-row" style="margin-top:16px;">
+        <button id="btn-detail-edit" class="btn btn-primary" style="flex:1;">编辑课程</button>
+        <button id="btn-detail-delete" class="btn btn-danger" style="width:104px;">删除</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL 2 (z-45): 手动添加/编辑课程 (全屏) -->
+  <div id="modal-course-form" class="modal-fullscreen">
+    <div class="modal-header">
+      <button id="btn-form-close" class="pill-btn small">取消</button>
+      <div id="form-modal-title" class="modal-title">手动添加课程</div>
+      <button id="btn-form-save" class="pill-btn accent-soft small">保存</button>
+    </div>
+    <div class="modal-body">
+      <div class="form-group">
+        <label class="form-label" for="f-name">课程名称 *</label>
+        <input id="f-name" class="form-input" placeholder="例如：高等数学、数据结构">
+      </div>
+      <div class="form-row-2">
+        <div class="form-group">
+          <label class="form-label" for="f-room">上课教室</label>
+          <input id="f-room" class="form-input" placeholder="例如：信息楼 B301">
+        </div>
+        <div class="form-group">
+          <label class="form-label" for="f-teacher">任课教师</label>
+          <input id="f-teacher" class="form-input" placeholder="例如：陈老师">
+        </div>
+      </div>
+
+      <div class="form-row-3">
+        <div class="form-group">
+          <label class="form-label">星期</label>
+          <button id="btn-pick-day" class="picker-trigger full">
+            <span id="val-f-day">周一</span>
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="m6 9 6 6 6-6"/></svg>
+          </button>
+        </div>
+        <div class="form-group">
+          <label class="form-label">开始节次</label>
+          <button id="btn-pick-start-period" class="picker-trigger full">
+            <span id="val-f-start">第 1 节</span>
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="m6 9 6 6 6-6"/></svg>
+          </button>
+        </div>
+        <div class="form-group">
+          <label class="form-label">结束节次</label>
+          <button id="btn-pick-end-period" class="picker-trigger full">
+            <span id="val-f-end">第 2 节</span>
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="m6 9 6 6 6-6"/></svg>
+          </button>
+        </div>
+      </div>
+
+      <div class="form-group">
+        <div style="display:flex;justify-content:space-between;align-items:center;">
+          <label class="form-label" style="margin-bottom:0;">上课周次</label>
+          <div style="display:flex;gap:6px;">
+            <button type="button" class="pill-btn small" data-week-preset="all">全选</button>
+            <button type="button" class="pill-btn small" data-week-preset="odd">单周</button>
+            <button type="button" class="pill-btn small" data-week-preset="even">双周</button>
+            <button type="button" class="pill-btn small" data-week-preset="clear">清空</button>
+          </div>
+        </div>
+        <div id="week-chips-container" class="week-chips-grid"></div>
+      </div>
+
+      <div class="form-group">
+        <label class="form-label">卡片配色</label>
+        <div id="color-swatches" class="color-swatches"></div>
+      </div>
+
+      <div class="form-group">
+        <label class="form-label" for="f-note">备注</label>
+        <textarea id="f-note" class="form-textarea" placeholder="考试时间、实验要求、群号等（选填）"></textarea>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL 3 (z-46): 作息时间编辑 (全屏) -->
+  <div id="modal-time-slots" class="modal-fullscreen">
+    <div class="modal-header">
+      <button id="btn-slots-close" class="pill-btn small">返回</button>
+      <div class="modal-title">上下课时间表</div>
+      <button id="btn-slots-save" class="pill-btn accent-soft small">保存</button>
+    </div>
+    <div class="modal-body" id="time-slots-editor-list"></div>
+  </div>
+
+  <!-- MODAL 4 (z-48): 教务系统导入 (全屏) -->
+  <div id="modal-edu-portal" class="modal-fullscreen">
+    <div class="modal-header">
+      <button id="btn-edu-close" class="pill-btn small">返回</button>
+      <div class="modal-title">教务系统导入</div>
+      <span style="width:44px;"></span>
+    </div>
+    <div class="modal-body">
+      <div class="glass-card">
+        <div class="form-label">快速选择常见教务类型</div>
+        <div class="preset-grid">
+          <button class="preset-btn" data-edu-preset="zf">
+            <div class="preset-btn-title">正方教务 (新版/旧版)</div>
+            <div class="preset-btn-sub">自动识别 #kbgrid / Table1</div>
+          </button>
+          <button class="preset-btn" data-edu-preset="qz">
+            <div class="preset-btn-title">强智教务系统</div>
+            <div class="preset-btn-sub">自动识别 .kbcontent 课表</div>
+          </button>
+          <button class="preset-btn" data-edu-preset="urp">
+            <div class="preset-btn-title">URP / 树维教务</div>
+            <div class="preset-btn-sub">智能表头行列解析</div>
+          </button>
+          <button class="preset-btn" data-edu-preset="custom">
+            <div class="preset-btn-title">其他高校教务</div>
+            <div class="preset-btn-sub">通用 HTML 表格与 iframe 抓取</div>
+          </button>
+        </div>
+
+        <div class="form-group" style="margin-bottom:10px;">
+          <label class="form-label" for="edu-url-input">学校教务系统网址</label>
+          <input id="edu-url-input" class="form-input" type="url" placeholder="https://jwxt.your-university.edu.cn">
+        </div>
+        <button id="btn-launch-edu-webview" class="btn btn-primary btn-full">
+          打开内置教务浏览器并登录提取
+        </button>
+        <div class="setting-hint" style="margin-top:8px;">
+          账号密码仅在教务官方页面本地输入，ClassFlow 不收集任何凭据。登录进入「个人课表」页后点击顶部「提取课表」即可。
+        </div>
+      </div>
+
+      <div class="section-label">备用方式：粘贴网页源码或正方 JSON</div>
+      <div class="glass-card">
+        <div class="form-group">
+          <label class="form-label" for="edu-paste-html">直接粘贴课表 HTML 源码 / 正方 kbList JSON</label>
+          <textarea id="edu-paste-html" class="form-textarea" style="min-height:110px;" placeholder="在电脑浏览器打开教务课表页 → 右键查看网页源代码/复制表格 HTML 或 F12 复制 kbList JSON，粘贴到此处即可解析..."></textarea>
+        </div>
+        <div class="action-row" style="margin-top:0;">
+          <button id="btn-parse-pasted-edu" class="btn btn-primary btn-sm" style="flex:1;">立即解析粘贴内容</button>
+          <button id="btn-copy-bookmarklet" class="btn btn-secondary btn-sm">复制提取脚本</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL 5 (z-50): 导入预览确认 (全屏) -->
+  <div id="modal-import-preview" class="modal-fullscreen">
+    <div class="modal-header">
+      <button id="btn-preview-close" class="pill-btn small">取消</button>
+      <div class="modal-title">导入预览</div>
+      <button id="btn-preview-toggle-all" class="pill-btn small">全选</button>
+    </div>
+    <div class="modal-body">
+      <div id="preview-summary" class="glass-card" style="padding:12px 14px;"></div>
+      <div id="preview-list"></div>
+    </div>
+    <div class="modal-footer">
+      <button id="btn-import-append" class="btn btn-secondary" style="flex:1;">追加到当前课表</button>
+      <button id="btn-import-replace" class="btn btn-primary" style="flex:1;">覆盖当前课表</button>
+    </div>
+  </div>
+
+  <!-- MODAL 6 (z-55): 主题底部选择器 (替代原生 select) -->
+  <div id="modal-ios-picker" class="modal-backdrop">
+    <div class="sheet-panel">
+      <div class="sheet-handle"></div>
+      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;">
+        <div id="picker-title" style="font-size:16px;font-weight:700;">请选择</div>
+        <button id="btn-picker-close" class="pill-btn small">关闭</button>
+      </div>
+      <div id="picker-options" class="picker-list"></div>
+    </div>
+  </div>
+
+  <!-- MODAL 7 (z-60): 应用内二次确认框 (禁用 window.confirm) -->
+  <div id="modal-confirm" class="modal-backdrop" style="align-items:center;">
+    <div class="dialog-card">
+      <div id="confirm-title" style="font-size:17px;font-weight:700;margin-bottom:8px;">确认操作</div>
+      <div id="confirm-message" style="font-size:13px;color:var(--text-secondary);margin-bottom:18px;line-height:1.5;"></div>
+      <div style="display:flex;gap:10px;">
+        <button id="btn-confirm-cancel" class="btn btn-secondary" style="flex:1;height:40px;">取消</button>
+        <button id="btn-confirm-ok" class="btn btn-danger" style="flex:1;height:40px;">确认</button>
+      </div>
+    </div>
+  </div>
+
+  <div id="toast" class="toast"></div>
+
+  <script src="js/parsers.js"></script>
+  <script src="js/app.js"></script>
+  <script>
+    if ('serviceWorker' in navigator) {
+      window.addEventListener('load', function () {
+        navigator.serviceWorker.register('./sw.js').catch(function (e) {
+          console.warn('SW register failed', e);
+        });
+      });
+    }
+  </script>
+</body>
+</html>
