@@ -36,6 +36,7 @@ public class MainActivity extends BridgeActivity {
     public void onCreate(Bundle savedInstanceState) {
         registerPlugin(EduPortalPlugin.class);
         registerPlugin(ScheduleSyncPlugin.class);
+        registerPlugin(AiChatPlugin.class);
         super.onCreate(savedInstanceState);
         ClassReminderReceiver.ensureChannel(this);
         NextClassNotifier.refresh(this);
