@@ -31,6 +31,22 @@ jobs:
       - name: Copy web assets into iOS project
         run: npx --yes @capacitor/cli@6 copy ios
 
+      # Capacitor 只把 npm 插件写进 capacitor.config.json 的 packageClassList，
+      # 本地（app 内）插件默认不会被注册 —— 这里手动补上，否则 JS 侧
+      # window.Capacitor.Plugins.EduPortal 永远 undefined。
+      - name: Register local iOS plugins
+        run: |
+          node -e '
+            const fs = require("fs");
+            const p = "ios/App/App/capacitor.config.json";
+            const cfg = JSON.parse(fs.readFileSync(p, "utf8"));
+            const want = ["EduPortalPlugin", "ScheduleSyncPlugin"];
+            const list = new Set([...(cfg.packageClassList || []), ...want]);
+            cfg.packageClassList = [...list];
+            fs.writeFileSync(p, JSON.stringify(cfg, null, 2));
+            console.log("packageClassList =", cfg.packageClassList.join(", "));
+          '
+
       - name: Pod install
         working-directory: ios/App
         run: pod install --repo-update
