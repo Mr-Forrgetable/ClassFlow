@@ -469,8 +469,7 @@
 
     const activeCount = state.courses.filter(c => (c.weeks || []).includes(viewingWeek)).length;
     document.getElementById('label-term-sub').textContent =
-      (state.settings.termName || '本学期') + ' · 本周 ' + activeCount + ' 门课'
-      + (viewingWeek === actualWeek ? ' (当前周)' : '');
+      (state.settings.termName || '本学期') + ' · 本周 ' + activeCount + ' 门课';
 
     const showWeekends = state.settings.showWeekends !== false;
     const dayCount = showWeekends ? 7 : 5;
