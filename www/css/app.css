@@ -1644,3 +1644,10 @@ html[data-tone="light"] .course-block.inactive-week {
   cursor: grabbing;
   opacity: .92;
 }
+/* 隐私说明弹层：盖住底部 dock，并隐藏悬浮 AI 按钮 */
+#modal-privacy { z-index: 70; }
+body.modal-open .cf-ai-fab {
+  opacity: 0;
+  pointer-events: none;
+  transform: scale(.86);
+}

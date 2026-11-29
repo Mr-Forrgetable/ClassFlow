@@ -10,7 +10,8 @@
     'modal-edu-portal',
     'modal-time-slots',
     'modal-course-form',
-    'modal-course-detail'
+    'modal-course-detail',
+    'modal-privacy'
   ];
 
   const SWATCH_HEX = {
@@ -339,12 +340,16 @@
     const el = document.getElementById(id);
     if (!el) return;
     el.classList.add('open');
+    document.body.classList.add('modal-open');
   }
 
   function closeModal(id) {
     const el = document.getElementById(id);
     if (!el) return;
     el.classList.remove('open');
+    if (!document.querySelector('.modal-backdrop.open, .modal-fullscreen.open')) {
+      document.body.classList.remove('modal-open');
+    }
   }
 
   function isModalOpen(id) {
@@ -1672,6 +1677,11 @@
         true
       );
     });
+
+    const rowPrivacy = document.getElementById('row-privacy');
+    if (rowPrivacy) rowPrivacy.addEventListener('click', () => openModal('modal-privacy'));
+    const btnPrivacyClose = document.getElementById('btn-privacy-close');
+    if (btnPrivacyClose) btnPrivacyClose.addEventListener('click', () => closeModal('modal-privacy'));
 
     // Timetable horizontal swipe to switch prev/next week
     const ttWrap = document.querySelector('.timetable-wrap');

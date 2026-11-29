@@ -287,8 +287,32 @@
             </div>
           </div>
 
-          <div style="text-align:center;color:var(--text-muted);font-size:11px;padding:8px 0 12px;">
-            ClassFlow v1.0.0 · Android &amp; iOS 跨平台离线初版
+          <div class="section-label">关于</div>
+          <div class="glass-card">
+            <div class="setting-row">
+              <div>
+                <div class="setting-label">版本</div>
+                <div id="about-version" class="setting-hint">v1.2.7 · build 17（Android）</div>
+              </div>
+            </div>
+            <div class="setting-row" id="row-privacy" style="cursor:pointer;">
+              <div>
+                <div class="setting-label">隐私与数据说明</div>
+                <div class="setting-hint">课表只存本机；API Key 加密保存在系统钥匙串</div>
+              </div>
+              <div class="setting-hint" style="color:var(--accent);font-weight:600;white-space:nowrap;">查看 ›</div>
+            </div>
+            <div class="setting-row">
+              <div>
+                <div class="setting-label">数据存储位置</div>
+                <div class="setting-hint">全部在本机 localStorage / IndexedDB，无云端账户</div>
+              </div>
+            </div>
+          </div>
+
+          <div style="text-align:center;color:var(--text-muted);font-size:11px;padding:10px 0 16px;line-height:1.8;">
+            © 2026 Mr-Forrgetable · 保留所有权利<br>
+            ClassFlow 课程表 · Android / iOS
           </div>
         </div>
       </section>
@@ -324,6 +348,75 @@
       <div id="detail-single-actions" class="action-row" style="margin-top:16px;">
         <button id="btn-detail-edit" class="btn btn-primary" style="flex:1;">编辑课程</button>
         <button id="btn-detail-delete" class="btn btn-danger" style="width:104px;">删除</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- 隐私说明（全屏） -->
+  <div id="modal-privacy" class="modal-fullscreen">
+    <div class="modal-header">
+      <button id="btn-privacy-close" class="modal-header-btn">关闭</button>
+      <div class="modal-title">隐私与数据说明</div>
+      <div class="modal-header-btn" style="visibility:hidden;">关闭</div>
+    </div>
+    <div class="modal-body" style="overflow-y:auto;">
+      <div class="glass-card" style="margin-bottom:12px;">
+        <div class="setting-label" style="margin-bottom:6px;">一句话总结</div>
+        <div class="setting-hint" style="line-height:1.75;">
+          ClassFlow 没有账号、没有服务器、没有统计。你的课表和设置只存在这台手机里；
+          AI 的 API Key 加密存在系统钥匙串；教务系统的账号密码不会经过 App。
+        </div>
+      </div>
+
+      <div class="glass-card" style="margin-bottom:12px;">
+        <div class="setting-label" style="margin-bottom:8px;">课表与设置</div>
+        <div class="setting-hint" style="line-height:1.8;">
+          · 课表、时间表、主题、提醒设置存放在本机 <b>localStorage / IndexedDB</b><br>
+          · 不联网、不上传、无云端同步；卸载 App 即随之删除<br>
+          · 需要迁移时，用「导出 JSON / CSV / ICS」自己保存文件
+        </div>
+      </div>
+
+      <div class="glass-card" style="margin-bottom:12px;">
+        <div class="setting-label" style="margin-bottom:8px;">教务系统导入</div>
+        <div class="setting-hint" style="line-height:1.8;">
+          · 账号与密码只在你手机上的内置浏览器里输入，直接提交给学校服务器<br>
+          · App 不读取、不保存、不上传任何登录凭据<br>
+          · App 只在你点击「提取课表」时读取当前页面的课表 HTML，用于本地解析
+        </div>
+      </div>
+
+      <div class="glass-card" style="margin-bottom:12px;">
+        <div class="setting-label" style="margin-bottom:8px;">AI 课程助理</div>
+        <div class="setting-hint" style="line-height:1.8;">
+          <b>本地引擎</b>：请求直接发往你自己填写的 Ollama 地址（自己的电脑或服务器），不经过任何第三方。<br>
+          <b>云端引擎</b>：API Key 使用 Android 系统钥匙串（AndroidKeyStore，AES/GCM）加密后保存在本机；
+          调用时才解密使用，界面上只显示掩码（如 <code>sk-2••••feb1</code>），不会写进网页层、不会上传到我们这边。<br>
+          每次提问只发送聚合后的课表摘要（今天几节课、教室、时间等），不发送完整原始记录。
+        </div>
+      </div>
+
+      <div class="glass-card" style="margin-bottom:12px;">
+        <div class="setting-label" style="margin-bottom:8px;">权限用途</div>
+        <div class="setting-hint" style="line-height:1.8;">
+          · 通知：上课提醒、锁屏可见的「下节课」常驻通知<br>
+          · 精确闹钟：让提醒按分钟准点触发<br>
+          · 开机自启：重启后恢复提醒与常驻通知<br>
+          · 震动：按钮触感反馈
+        </div>
+      </div>
+
+      <div class="glass-card" style="margin-bottom:20px;">
+        <div class="setting-label" style="margin-bottom:8px;">如何删除数据</div>
+        <div class="setting-hint" style="line-height:1.8;">
+          · 课表：设置 → 清空全部课程<br>
+          · API Key：设置 → AI 课程助理 → 清除 Key<br>
+          · 全部数据：卸载 App（或系统设置里清除应用数据）
+        </div>
+      </div>
+
+      <div style="text-align:center;color:var(--text-muted);font-size:11px;padding-bottom:24px;">
+        本说明随 App 版本更新，最后更新：2026-11-29
       </div>
     </div>
   </div>
