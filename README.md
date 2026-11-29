@@ -115,7 +115,14 @@ ClassFlow 是一个**自用**的课表 App，不是通用教务平台：
 
 好处是断网、电脑关机时模板答案照常可用，只是没有 AI 建议；模型只看到聚合事实，不会自己编数字。
 
-默认接本机 Ollama（`qwen3.5:9b`），经 `https://<host>/t/<token>` 的 HTTPS 入口访问；也支持切云端 API（BYOK，Key 用 AndroidKeyStore 加密存本地）。
+**AI 需要先配置才能用**，两条路选一条：
+
+| 方式 | 需要什么 | 适合 |
+| --- | --- | --- |
+| **本地模型** | 一台跑着 Ollama 的电脑（推荐 `qwen3.5:9b`），以及一个能从手机访问到它的地址（局域网 / Tailscale / 反代 HTTPS） | 数据不出内网、免费、断网也能用同一套模板答案 |
+| **云端 API** | 你自己的 API Key（OpenAI 兼容接口，例如 DeepSeek `https://api.deepseek.com` + `deepseek-chat`） | 不想开电脑、在外面也想用 |
+
+两种都填在 **AI 面板 → ⚙ 设置** 里：切到「本地 Ollama」或「云端 API」，填地址与模型名，云端再把 Key 粘进去点「保存 Key」（Key 用 AndroidKeyStore 加密存在本机，网页侧永远只看到掩码）。没配置时 AI 面板会提示，但**模板答案仍然可用**。
 
 ---
 
@@ -194,7 +201,10 @@ CI（`.github/workflows/android-release.yml`）用仓库 Secrets 里的 keystore
 
 App 默认地址是我自己服务器的入口。要换成你自己的：
 
-**设置 → AI 课程助理 → Ollama 服务地址**，填 `https://<host>:<port>/t/<token>`，点「连通性测试」通过后保存。
+**AI 面板 → ⚙ → 引擎**
+
+- 本地：填 `https://<host>:<port>/t/<token>`（或局域网 `http://<内网IP>:11434`），模型名 `qwen3.5:9b`，点「测试连接」通过后保存
+- 云端：接口地址填到 `/v1` 之前（如 `https://api.deepseek.com`），模型名 `deepseek-chat`，粘 API Key → 「保存 Key」→「测试连接」
 
 自签证书需要把 CA 放进 `android/app/src/main/res/raw/`（示例 `classflow_ca.crt`），并在 `res/xml/network_security_config.xml` 里声明信任。
 
@@ -212,6 +222,7 @@ App 默认地址是我自己服务器的入口。要换成你自己的：
 
 | 版本 | 变更 |
 | --- | --- |
+| 1.2.1 | AI 支持云端引擎（BYOK，自填 API Key，AndroidKeyStore 加密存储）；本地/云端一键切换 |
 | 1.2.0 | 左侧竖轴显示上下课时间；课程卡片去掉时间；AI 面板按 App 风格重做 |
 | 1.1.1 | AI 入口改为 `AI` 标识；课表卡片显示真实起止时间 |
 | 1.1.0 | 新增 AI 课程助理（本地 Ollama 流式问答 + 模板答案兜底） |

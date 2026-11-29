@@ -7,7 +7,10 @@
     model: 'qwen3.5:9b',
     maxTokens: 420,
     firstTokenTimeoutMs: 45000,
-    totalTimeoutMs: 150000
+    totalTimeoutMs: 150000,
+    engine: 'local',
+    cloudBaseUrl: 'https://api.deepseek.com',
+    cloudModel: 'deepseek-chat'
   };
   var LEGACY_RE = /^http:\/\/(100\.(6[4-9]|[7-9]\d|1[01]\d|12[0-7])\.\d{1,3}\.\d{1,3}|10\.\d{1,3}\.\d{1,3}\.\d{1,3}|192\.168\.\d{1,3}\.\d{1,3}|127\.\d{1,3}\.\d{1,3}\.\d{1,3}|localhost)(:\d+)?(\/.*)?$/i;
   var STORAGE_KEY = 'classflow_ai_config_v1';
@@ -35,6 +38,9 @@
         if (saved && typeof saved === 'object') {
           if (saved.baseUrl) cfg.baseUrl = saved.baseUrl;
           if (saved.model) cfg.model = saved.model;
+          if (saved.engine === 'cloud' || saved.engine === 'local') cfg.engine = saved.engine;
+          if (saved.cloudBaseUrl) cfg.cloudBaseUrl = saved.cloudBaseUrl;
+          if (saved.cloudModel) cfg.cloudModel = saved.cloudModel;
         }
       }
     } catch (_) {}
@@ -47,7 +53,13 @@
 
   function saveConfig(cfg) {
     try {
-      localStorage.setItem(STORAGE_KEY, JSON.stringify({ baseUrl: cfg.baseUrl, model: cfg.model }));
+      localStorage.setItem(STORAGE_KEY, JSON.stringify({
+      baseUrl: cfg.baseUrl,
+      model: cfg.model,
+      engine: cfg.engine,
+      cloudBaseUrl: cfg.cloudBaseUrl,
+      cloudModel: cfg.cloudModel
+    }));
     } catch (_) {}
   }
 
@@ -223,10 +235,30 @@
       '    <button id="cf-ai-close" class="cf-ai-icon" aria-label="关闭">✕</button>',
       '  </div>',
       '  <div id="cf-ai-settings" class="cf-ai-settings" hidden>',
-      '    <div class="cf-ai-label">Ollama 服务地址</div>',
-      '    <input id="cf-ai-base" class="cf-ai-field" />',
-      '    <div class="cf-ai-label">模型名</div>',
-      '    <input id="cf-ai-model" class="cf-ai-field" />',
+      '    <div class="cf-ai-label">引擎</div>',
+      '    <div class="cf-ai-row">',
+      '      <button id="cf-ai-engine-local" class="cf-ai-btn">本地 Ollama</button>',
+      '      <button id="cf-ai-engine-cloud" class="cf-ai-btn">云端 API</button>',
+      '    </div>',
+      '    <div id="cf-ai-local-group">',
+      '      <div class="cf-ai-label">Ollama 服务地址</div>',
+      '      <input id="cf-ai-base" class="cf-ai-field" placeholder="https://…/t/&lt;令牌&gt;" />',
+      '      <div class="cf-ai-label">模型名</div>',
+      '      <input id="cf-ai-model" class="cf-ai-field" placeholder="qwen3.5:9b" />',
+      '    </div>',
+      '    <div id="cf-ai-cloud-group" hidden>',
+      '      <div class="cf-ai-label">接口地址（OpenAI 兼容，一般到 /v1）</div>',
+      '      <input id="cf-ai-cloud-base" class="cf-ai-field" placeholder="https://api.deepseek.com" />',
+      '      <div class="cf-ai-label">模型名</div>',
+      '      <input id="cf-ai-cloud-model" class="cf-ai-field" placeholder="deepseek-chat" />',
+      '      <div class="cf-ai-label">API Key（加密存在本机，不会出现在网页里）</div>',
+      '      <input id="cf-ai-cloud-key" class="cf-ai-field" type="password" autocomplete="off" placeholder="sk-…" />',
+      '      <div class="cf-ai-row">',
+      '        <button id="cf-ai-key-save" class="cf-ai-btn">保存 Key</button>',
+      '        <button id="cf-ai-key-clear" class="cf-ai-btn">清除 Key</button>',
+      '      </div>',
+      '      <div id="cf-ai-key-state" class="cf-ai-testresult"></div>',
+      '    </div>',
       '    <div class="cf-ai-row">',
       '      <button id="cf-ai-test" class="cf-ai-btn">测试连接</button>',
       '      <button id="cf-ai-save" class="cf-ai-btn primary">保存</button>',
@@ -250,25 +282,63 @@
       if (!box.hidden) {
         el('cf-ai-base').value = aiConfig.baseUrl;
         el('cf-ai-model').value = aiConfig.model;
+        el('cf-ai-cloud-base').value = aiConfig.cloudBaseUrl;
+        el('cf-ai-cloud-model').value = aiConfig.cloudModel;
+        setEngine(aiConfig.engine, true);
+        refreshKeyState();
       }
     });
+    el('cf-ai-engine-local').addEventListener('click', function () { setEngine('local'); });
+    el('cf-ai-engine-cloud').addEventListener('click', function () { setEngine('cloud'); refreshKeyState(); });
+    el('cf-ai-key-save').addEventListener('click', function () {
+      var p = plugin();
+      if (!p || typeof p.saveCloudApiKey !== 'function') { setKeyState('网页预览模式无法保存'); return; }
+      var val = (el('cf-ai-cloud-key').value || '').trim();
+      if (!val) { setKeyState('请输入 API Key'); return; }
+      setKeyState('保存中…');
+      p.saveCloudApiKey({ apiKey: val }).then(function (r) {
+        el('cf-ai-cloud-key').value = '';
+        setKeyState(r && r.hasKey ? '已保存：' + (r.masked || '') : '已清除');
+      }).catch(function (e) { setKeyState('保存失败：' + (e && e.message ? e.message : e)); });
+    });
+    el('cf-ai-key-clear').addEventListener('click', function () {
+      var p = plugin();
+      if (!p || typeof p.saveCloudApiKey !== 'function') return;
+      p.saveCloudApiKey({ apiKey: '' }).then(function () {
+        setKeyState('已清除本机 Key');
+      }).catch(function (e) { setKeyState('清除失败：' + (e && e.message ? e.message : e)); });
+    });
     el('cf-ai-save').addEventListener('click', function () {
-      var base = (el('cf-ai-base').value || '').trim().replace(/\/+$/, '');
-      var model = (el('cf-ai-model').value || '').trim();
-      if (!base) { setTestResult('地址不能为空'); return; }
-      aiConfig.baseUrl = base;
-      aiConfig.model = model || DEFAULT_AI.model;
+      if (aiConfig.engine === 'cloud') {
+        var cb = (el('cf-ai-cloud-base').value || '').trim().replace(/\/+$/, '');
+        var cm = (el('cf-ai-cloud-model').value || '').trim();
+        if (!cb) { setTestResult('接口地址不能为空'); return; }
+        aiConfig.cloudBaseUrl = cb;
+        aiConfig.cloudModel = cm || DEFAULT_AI.cloudModel;
+      } else {
+        var base = (el('cf-ai-base').value || '').trim().replace(/\/+$/, '');
+        var model = (el('cf-ai-model').value || '').trim();
+        if (!base) { setTestResult('地址不能为空'); return; }
+        aiConfig.baseUrl = base;
+        aiConfig.model = model || DEFAULT_AI.model;
+      }
       saveConfig(aiConfig);
       syncModelTag();
       setTestResult('已保存');
     });
     el('cf-ai-test').addEventListener('click', function () {
-      var base = (el('cf-ai-base').value || '').trim().replace(/\/+$/, '');
+      var isCloud = aiConfig.engine === 'cloud';
+      var base = isCloud
+        ? (el('cf-ai-cloud-base').value || '').trim().replace(/\/+$/, '')
+        : (el('cf-ai-base').value || '').trim().replace(/\/+$/, '');
       if (!base) { setTestResult('地址不能为空'); return; }
       var p = plugin();
       if (!p) { setTestResult('网页预览模式无法测试'); return; }
       setTestResult('测试中…');
-      p.testAiConnection({ baseUrl: base }).then(function (r) {
+      var payload = { baseUrl: base, engine: isCloud ? 'cloud' : 'local' };
+      var typedKey = (el('cf-ai-cloud-key').value || '').trim();
+      if (isCloud && typedKey) payload.apiKey = typedKey;
+      p.testAiConnection(payload).then(function (r) {
         if (r && r.ok) setTestResult('已连通（' + (r.elapsedMs || 0) + ' ms，' + (r.modelCount || 0) + ' 个模型）');
         else setTestResult('连接失败：' + ((r && (r.error || ('HTTP ' + r.status))) || '未知错误'));
       }).catch(function (e) { setTestResult('连接失败：' + (e && e.message ? e.message : e)); });
@@ -306,9 +376,37 @@
     if (box) box.textContent = text;
   }
 
+  function setEngine(engine, silent) {
+    aiConfig.engine = (engine === 'cloud') ? 'cloud' : 'local';
+    if (!silent) saveConfig(aiConfig);
+    var l = el('cf-ai-engine-local');
+    var c = el('cf-ai-engine-cloud');
+    if (l) l.className = 'cf-ai-btn' + (aiConfig.engine === 'local' ? ' primary' : '');
+    if (c) c.className = 'cf-ai-btn' + (aiConfig.engine === 'cloud' ? ' primary' : '');
+    var lg = el('cf-ai-local-group');
+    var cg = el('cf-ai-cloud-group');
+    if (lg) lg.hidden = aiConfig.engine !== 'local';
+    if (cg) cg.hidden = aiConfig.engine !== 'cloud';
+    syncModelTag();
+  }
+
+  function setKeyState(text) {
+    var box = el('cf-ai-key-state');
+    if (box) box.textContent = text;
+  }
+
+  function refreshKeyState() {
+    var p = plugin();
+    if (!p || typeof p.getCloudApiKeyState !== 'function') { setKeyState(''); return; }
+    p.getCloudApiKeyState().then(function (r) {
+      if (r && r.hasKey) setKeyState('本机已保存：' + (r.masked || ''));
+      else setKeyState('尚未保存 API Key');
+    }).catch(function () { setKeyState(''); });
+  }
+
   function syncModelTag() {
     var tag = el('cf-ai-model-tag');
-    if (tag) tag.textContent = aiConfig.model;
+    if (tag) tag.textContent = aiConfig.engine === 'cloud' ? aiConfig.cloudModel : aiConfig.model;
   }
 
   function bindStreamListener() {
@@ -401,6 +499,7 @@
   function warmupIfNeeded() {
     var p = plugin();
     if (!p || typeof p.warmupAi !== 'function') return;
+    if (aiConfig.engine !== 'local') return;
     var now = Date.now();
     if (now - warmupAt < 5 * 60 * 1000) return;
     warmupAt = now;
@@ -431,7 +530,7 @@
 
     var p = plugin();
     if (!p) {
-      bubble('ai', '⚠️ 网页预览模式无法调用本机模型，请在 Android 客户端里使用。');
+      bubble('ai', '⚠️ 网页预览模式无法调用模型，请在 Android 客户端里使用。');
       return;
     }
 
@@ -443,8 +542,9 @@
     var payload = [{ role: 'system', content: SYS_PROMPT }].concat(messages);
     p.streamAiChat({
       requestId: activeRequestId,
-      baseUrl: aiConfig.baseUrl,
-      model: aiConfig.model,
+      engine: aiConfig.engine,
+      baseUrl: aiConfig.engine === 'cloud' ? aiConfig.cloudBaseUrl : aiConfig.baseUrl,
+      model: aiConfig.engine === 'cloud' ? aiConfig.cloudModel : aiConfig.model,
       messagesJson: JSON.stringify(payload),
       maxTokens: aiConfig.maxTokens,
       firstTokenTimeoutMs: aiConfig.firstTokenTimeoutMs,
