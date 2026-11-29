@@ -43,13 +43,32 @@
     { start: '23:20', end: '23:55' }
   ];
 
-  function getCurrentMondayISO() {
-    const now = new Date();
-    const day = now.getDay();
-    const diff = day === 0 ? -6 : 1 - day;
-    now.setDate(now.getDate() + diff);
+  function formatLocalYMD(d) {
     const pad = n => String(n).padStart(2, '0');
-    return now.getFullYear() + '-' + pad(now.getMonth() + 1) + '-' + pad(now.getDate());
+    return d.getFullYear() + '-' + pad(d.getMonth() + 1) + '-' + pad(d.getDate());
+  }
+
+  function parseLocalYMD(iso) {
+    if (typeof iso === 'string') {
+      const m = iso.trim().match(/^(\d{4})-(\d{1,2})-(\d{1,2})/);
+      if (m) {
+        return new Date(parseInt(m[1], 10), parseInt(m[2], 10) - 1, parseInt(m[3], 10));
+      }
+    }
+    const now = new Date();
+    return new Date(now.getFullYear(), now.getMonth(), now.getDate());
+  }
+
+  function getMondayOfDate(d) {
+    const copy = new Date(d.getFullYear(), d.getMonth(), d.getDate());
+    const day = copy.getDay();
+    const diff = day === 0 ? -6 : 1 - day;
+    copy.setDate(copy.getDate() + diff);
+    return copy;
+  }
+
+  function getCurrentMondayISO() {
+    return formatLocalYMD(getMondayOfDate(new Date()));
   }
 
   function createDefaultState() {
@@ -205,27 +224,33 @@
   }
 
   function computeActualWeek() {
-    const start = new Date((state.settings.semesterStart || getCurrentMondayISO()) + 'T00:00:00');
-    const dow = start.getDay();
-    const diffToMon = dow === 0 ? -6 : 1 - dow;
-    start.setDate(start.getDate() + diffToMon);
-    const now = new Date();
-    now.setHours(0, 0, 0, 0);
-    const diffDays = Math.floor((now.getTime() - start.getTime()) / 86400000);
+    const startMon = getMondayOfDate(parseLocalYMD(state.settings.semesterStart || getCurrentMondayISO()));
+    const todayMon = getMondayOfDate(new Date());
+    const diffDays = Math.round((todayMon.getTime() - startMon.getTime()) / 86400000);
     const w = Math.floor(diffDays / 7) + 1;
     return Math.max(1, Math.min(state.settings.totalWeeks || 20, w));
   }
 
+  function setActualWeek(targetWeek) {
+    const total = state.settings.totalWeeks || 20;
+    const w = Math.max(1, Math.min(total, parseInt(targetWeek, 10) || 1));
+    const todayMon = getMondayOfDate(new Date());
+    todayMon.setDate(todayMon.getDate() - (w - 1) * 7);
+    state.settings.semesterStart = formatLocalYMD(todayMon);
+    viewingWeek = w;
+    saveState();
+    renderSettings();
+    renderTimetable();
+    if (activeTab === 'today') renderToday();
+    showToast('已校准：本周为第 ' + w + ' 周，日期已与星期对齐');
+  }
+
   function getWeekDates(weekNum) {
-    const start = new Date((state.settings.semesterStart || getCurrentMondayISO()) + 'T00:00:00');
-    const dow = start.getDay();
-    const diffToMon = dow === 0 ? -6 : 1 - dow;
-    start.setDate(start.getDate() + diffToMon + (weekNum - 1) * 7);
+    const startMon = getMondayOfDate(parseLocalYMD(state.settings.semesterStart || getCurrentMondayISO()));
+    const weekMon = new Date(startMon.getFullYear(), startMon.getMonth(), startMon.getDate() + (weekNum - 1) * 7);
     const dates = [];
     for (let i = 0; i < 7; i++) {
-      const d = new Date(start.getTime());
-      d.setDate(start.getDate() + i);
-      dates.push(d);
+      dates.push(new Date(weekMon.getFullYear(), weekMon.getMonth(), weekMon.getDate() + i));
     }
     return dates;
   }
@@ -285,7 +310,7 @@
   };
 
   /* ================= CUSTOM PICKER & CONFIRM ================= */
-  function openPicker(title, options, currentVal, onSelect) {
+  function openPicker(title, options, currentVal, onSelect, footerConfig) {
     document.getElementById('picker-title').textContent = title;
     const list = document.getElementById('picker-options');
     list.innerHTML = '';
@@ -301,6 +326,25 @@
       });
       list.appendChild(btn);
     });
+    const footer = document.getElementById('picker-footer');
+    if (footer) {
+      if (footerConfig && footerConfig.label && typeof footerConfig.onClick === 'function') {
+        footer.innerHTML = '';
+        const fBtn = document.createElement('button');
+        fBtn.className = 'btn btn-secondary btn-full btn-sm';
+        fBtn.textContent = footerConfig.label;
+        fBtn.addEventListener('click', () => {
+          haptic('tap');
+          closeModal('modal-ios-picker');
+          footerConfig.onClick();
+        });
+        footer.appendChild(fBtn);
+        footer.classList.remove('hidden');
+      } else {
+        footer.innerHTML = '';
+        footer.classList.add('hidden');
+      }
+    }
     openModal('modal-ios-picker');
   }
 
@@ -426,8 +470,10 @@
         block.style.height = heightPx + 'px';
 
         block.innerHTML =
-          (active ? '' : '<span class="course-block-badge">非本周</span>')
+          '<div>'
+          + (active ? '' : '<div class="course-block-badge">非本周</div>')
           + '<div class="course-block-title">' + escapeHtml(course.name) + '</div>'
+          + '</div>'
           + '<div>'
           + (course.room ? '<div class="course-block-meta">@' + escapeHtml(course.room) + '</div>' : '')
           + (course.teacher && (endP - startP >= 1) ? '<div class="course-block-meta">' + escapeHtml(course.teacher) + '</div>' : '')
@@ -813,15 +859,18 @@
     }
   }
 
-  async function launchNativeEduPortal() {
-    let url = document.getElementById('edu-url-input').value.trim();
+  async function launchNativeEduPortal(overrideUrl) {
+    const urlInput = document.getElementById('edu-url-input');
+    let url = (overrideUrl || (urlInput ? urlInput.value : '') || '').trim();
     if (!url) {
-      showToast('请先输入学校教务系统网址');
+      showToast('请先搜索学校或输入教务系统网址');
       return;
     }
     if (!/^https?:\/\//i.test(url)) {
       url = 'https://' + url;
-      document.getElementById('edu-url-input').value = url;
+    }
+    if (urlInput && !overrideUrl) {
+      urlInput.value = url;
     }
     state.settings.lastEduUrl = url;
     saveState();
@@ -840,8 +889,47 @@
         showToast('教务浏览器启动失败：' + (err && err.message ? err.message : '未知错误'));
       }
     } else {
-      showToast('当前为网页预览模式，请使用下方「粘贴 HTML/JSON」或打包 App 使用内置教务浏览器');
+      showToast('网页预览模式已填入网址，打包 App 后将自动打开内置浏览器');
     }
+  }
+
+  function renderSchoolSearchResults(query) {
+    const container = document.getElementById('edu-school-results');
+    const webBtn = document.getElementById('btn-search-school-web');
+    if (!container || !window.ClassFlowSchools) return;
+    const q = String(query || '').trim();
+    const matches = window.ClassFlowSchools.searchSchools(q);
+
+    if (webBtn) {
+      webBtn.textContent = q
+        ? ('在内置浏览器中搜索「' + q + ' 教务系统」并进入')
+        : '未找到？在内置浏览器中搜索高校教务系统';
+    }
+
+    container.innerHTML = '';
+    if (matches.length === 0) {
+      container.innerHTML = '<div style="font-size:12px;color:var(--text-muted);text-align:center;padding:10px 4px;">内置词库暂未收录「' + escapeHtml(q) + '」，点击下方按钮即可在内置浏览器直接搜索进入</div>';
+      return;
+    }
+
+    matches.forEach(s => {
+      const btn = document.createElement('button');
+      btn.type = 'button';
+      btn.className = 'school-item';
+      btn.innerHTML =
+        '<div class="school-item-main">'
+        + '<div class="school-item-name">' + escapeHtml(s.name) + '</div>'
+        + '<div class="school-item-url">' + escapeHtml(s.url) + '</div>'
+        + '</div>'
+        + '<span class="school-item-tag">' + escapeHtml(s.system) + ' ›</span>';
+      btn.addEventListener('click', () => {
+        haptic('tap');
+        const urlInput = document.getElementById('edu-url-input');
+        if (urlInput) urlInput.value = s.url;
+        launchNativeEduPortal(s.url);
+      });
+      container.appendChild(btn);
+    });
   }
 
   /* ================= EXPORTS ================= */
@@ -861,7 +949,10 @@
 
   /* ================= SETTINGS & TIME SLOTS ================= */
   function renderSettings() {
+    const actualWeek = computeActualWeek();
     document.getElementById('setting-term-name').value = state.settings.termName || '';
+    const actualWeekEl = document.getElementById('val-actual-week');
+    if (actualWeekEl) actualWeekEl.textContent = '第 ' + actualWeek + ' 周';
     document.getElementById('setting-start-date').value = state.settings.semesterStart || getCurrentMondayISO();
     document.getElementById('val-total-weeks').textContent = (state.settings.totalWeeks || 20) + ' 周';
     document.getElementById('val-max-periods').textContent = (state.settings.maxPeriods || 12) + ' 节';
@@ -922,9 +1013,18 @@
       for (let w = 1; w <= total; w++) {
         opts.push({ value: w, label: '第 ' + w + ' 周' + (w === actual ? ' (本周)' : '') });
       }
-      openPicker('切换周次', opts, viewingWeek, (val) => {
+      openPicker('切换查看周次', opts, viewingWeek, (val) => {
         viewingWeek = parseInt(val, 10);
         renderTimetable();
+      }, {
+        label: '周次不对？点击校准「本周是第几周」',
+        onClick: () => {
+          const calOpts = [];
+          for (let w = 1; w <= total; w++) {
+            calOpts.push({ value: w, label: '本周是 第 ' + w + ' 周' });
+          }
+          openPicker('校准当前周次', calOpts, actual, (val) => setActualWeek(val));
+        }
       });
     });
     document.getElementById('btn-add-course').addEventListener('click', () => {
@@ -1012,27 +1112,25 @@
     // Import Hub
     document.getElementById('btn-open-edu-portal').addEventListener('click', () => {
       document.getElementById('edu-url-input').value = state.settings.lastEduUrl || '';
+      const searchInput = document.getElementById('edu-school-search');
+      if (searchInput) searchInput.value = '';
+      renderSchoolSearchResults('');
       openModal('modal-edu-portal');
     });
     document.getElementById('btn-edu-close').addEventListener('click', () => closeModal('modal-edu-portal'));
-    document.querySelectorAll('[data-edu-preset]').forEach(btn => {
-      btn.addEventListener('click', () => {
-        haptic('tick');
-        const map = {
-          zf: 'https://jwglxt.example.edu.cn/',
-          qz: 'https://jwxt.example.edu.cn/jsxsd/',
-          urp: 'https://urp.example.edu.cn/',
-          custom: 'https://'
-        };
-        const input = document.getElementById('edu-url-input');
-        if (!input.value.trim() || input.value.includes('example.edu.cn')) {
-          input.value = map[btn.dataset.eduPreset] || 'https://';
-        }
-        input.focus();
-        showToast('请将网址替换为你的学校教务地址');
+    const schoolSearchInput = document.getElementById('edu-school-search');
+    if (schoolSearchInput) {
+      schoolSearchInput.addEventListener('input', () => renderSchoolSearchResults(schoolSearchInput.value));
+    }
+    const searchWebBtn = document.getElementById('btn-search-school-web');
+    if (searchWebBtn) {
+      searchWebBtn.addEventListener('click', () => {
+        const q = schoolSearchInput ? schoolSearchInput.value.trim() : '';
+        const url = window.ClassFlowSchools.buildSearchEngineUrl(q);
+        launchNativeEduPortal(url);
       });
-    });
-    document.getElementById('btn-launch-edu-webview').addEventListener('click', launchNativeEduPortal);
+    }
+    document.getElementById('btn-launch-edu-webview').addEventListener('click', () => launchNativeEduPortal());
     document.getElementById('btn-parse-pasted-edu').addEventListener('click', () => {
       const raw = document.getElementById('edu-paste-html').value.trim();
       if (!raw) { showToast('请先粘贴 HTML 源码或 JSON'); return; }
@@ -1123,13 +1221,26 @@
       saveState();
       renderTimetable();
     });
+    document.getElementById('btn-pick-actual-week').addEventListener('click', () => {
+      const total = state.settings.totalWeeks || 20;
+      const actual = computeActualWeek();
+      const opts = [];
+      for (let w = 1; w <= total; w++) {
+        opts.push({ value: w, label: '本周是 第 ' + w + ' 周' });
+      }
+      openPicker('校准当前所在周次', opts, actual, (val) => setActualWeek(val));
+    });
     document.getElementById('setting-start-date').addEventListener('change', (e) => {
       if (e.target.value) {
-        state.settings.semesterStart = e.target.value;
+        const snappedMon = formatLocalYMD(getMondayOfDate(parseLocalYMD(e.target.value)));
+        state.settings.semesterStart = snappedMon;
+        e.target.value = snappedMon;
         viewingWeek = computeActualWeek();
         saveState();
+        renderSettings();
         renderTimetable();
-        showToast('已更新开学日期，当前为第 ' + viewingWeek + ' 周');
+        if (activeTab === 'today') renderToday();
+        showToast('已对齐周一 (' + snappedMon + ')，当前为第 ' + viewingWeek + ' 周');
       }
     });
     document.getElementById('btn-pick-total-weeks').addEventListener('click', () => {

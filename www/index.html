@@ -161,8 +161,18 @@
             </div>
             <div class="setting-row">
               <div>
+                <div class="setting-label">当前所在周次</div>
+                <div class="setting-hint">直接校准本周为第几周，自动对齐日期</div>
+              </div>
+              <button id="btn-pick-actual-week" class="picker-trigger">
+                <span id="val-actual-week">第 1 周</span>
+                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="m6 9 6 6 6-6"/></svg>
+              </button>
+            </div>
+            <div class="setting-row">
+              <div>
                 <div class="setting-label">开学第一周周一</div>
-                <div class="setting-hint">用于自动计算当前周次与日期</div>
+                <div class="setting-hint">也可手动指定开学日期（自动对齐周一）</div>
               </div>
               <input id="setting-start-date" type="date" class="form-input" style="width:155px;padding:7px 10px;">
             </div>
@@ -365,28 +375,17 @@
     </div>
     <div class="modal-body">
       <div class="glass-card">
-        <div class="form-label">快速选择常见教务类型</div>
-        <div class="preset-grid">
-          <button class="preset-btn" data-edu-preset="zf">
-            <div class="preset-btn-title">正方教务 (新版/旧版)</div>
-            <div class="preset-btn-sub">自动识别 #kbgrid / Table1</div>
-          </button>
-          <button class="preset-btn" data-edu-preset="qz">
-            <div class="preset-btn-title">强智教务系统</div>
-            <div class="preset-btn-sub">自动识别 .kbcontent 课表</div>
-          </button>
-          <button class="preset-btn" data-edu-preset="urp">
-            <div class="preset-btn-title">URP / 树维教务</div>
-            <div class="preset-btn-sub">智能表头行列解析</div>
-          </button>
-          <button class="preset-btn" data-edu-preset="custom">
-            <div class="preset-btn-title">其他高校教务</div>
-            <div class="preset-btn-sub">通用 HTML 表格与 iframe 抓取</div>
-          </button>
+        <div class="form-group" style="margin-bottom:8px;">
+          <label class="form-label" for="edu-school-search">搜索学校（自动匹配并跳转教务官网）</label>
+          <input id="edu-school-search" class="form-input" type="search" placeholder="输入学校名称或简称，如：浙大、武大、川大、深大...">
         </div>
+        <div id="edu-school-results" class="school-search-list"></div>
+        <button id="btn-search-school-web" class="btn btn-secondary btn-full btn-sm" style="margin-bottom:12px;">
+          未找到？在内置浏览器中搜索该校教务系统
+        </button>
 
         <div class="form-group" style="margin-bottom:10px;">
-          <label class="form-label" for="edu-url-input">学校教务系统网址</label>
+          <label class="form-label" for="edu-url-input">或手动输入 / 编辑教务系统网址</label>
           <input id="edu-url-input" class="form-input" type="url" placeholder="https://jwxt.your-university.edu.cn">
         </div>
         <button id="btn-launch-edu-webview" class="btn btn-primary btn-full">
@@ -437,6 +436,7 @@
         <button id="btn-picker-close" class="pill-btn small">关闭</button>
       </div>
       <div id="picker-options" class="picker-list"></div>
+      <div id="picker-footer" class="hidden" style="padding-top:10px;border-top:1px solid var(--border-subtle);margin-top:8px;"></div>
     </div>
   </div>
 
@@ -455,6 +455,7 @@
   <div id="toast" class="toast"></div>
 
   <script src="js/parsers.js"></script>
+  <script src="js/schools.js"></script>
   <script src="js/app.js"></script>
   <script>
     if ('serviceWorker' in navigator) {

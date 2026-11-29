@@ -1,11 +1,12 @@
 /* ClassFlow PWA service worker —— 应用外壳缓存优先，网络可用时后台更新 */
-const CACHE = 'classflow-shell-v1';
+const CACHE = 'classflow-shell-v2';
 const SHELL = [
   './',
   './index.html',
   './css/app.css',
   './js/app.js',
   './js/parsers.js',
+  './js/schools.js',
   './manifest.json',
   './icons/icon-192.png',
   './icons/icon-512.png',
