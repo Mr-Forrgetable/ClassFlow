@@ -273,11 +273,45 @@
       && a.getDate() === b.getDate();
   }
 
+  const THEME_META = {
+    dark:         { label: '暗夜流光', tone: 'dark',  color: '#0f141e' },
+    light:        { label: '晨光浅色', tone: 'light', color: '#f2f5fa' },
+    'mist-blue':  { label: '雾霭晴蓝', tone: 'light', color: '#eaf0f7' },
+    'sage-green': { label: '青岚薄荷', tone: 'light', color: '#ecf3ef' },
+    'sakura-mist':{ label: '柔雾樱粉', tone: 'light', color: '#f6eff2' },
+    'warm-oat':   { label: '燕麦暖砂', tone: 'light', color: '#f5f1ea' }
+  };
+
   function applyTheme() {
-    const theme = state.settings.theme === 'light' ? 'light' : 'dark';
-    document.documentElement.setAttribute('data-theme', theme);
+    const key = THEME_META[state.settings.theme] ? state.settings.theme : 'dark';
+    const metaInfo = THEME_META[key];
+    document.documentElement.setAttribute('data-theme', key);
+    document.documentElement.setAttribute('data-tone', metaInfo.tone);
     const meta = document.querySelector('meta[name="theme-color"]');
-    if (meta) meta.setAttribute('content', theme === 'light' ? '#f3f6fb' : '#0f141e');
+    if (meta) meta.setAttribute('content', metaInfo.color);
+  }
+
+  function sanitizeCorruptedListCourses() {
+    if (!Array.isArray(state.courses) || state.courses.length === 0) return 0;
+    const before = state.courses.length;
+    const dirtyRe = /(?:教学班(?:组成)?|考核方式|选课备注|课程学时组成|总学时)[:：]/;
+    // Remove corrupted ZFSoft list-view entries that were misassigned to Monday 1-2
+    const cleaned = state.courses.filter(c => {
+      const roomStr = String(c.room || '');
+      const isCorruptedListRow = c.day === 1 && c.startPeriod === 1 && c.endPeriod === 2 && dirtyRe.test(roomStr);
+      return !isCorruptedListRow;
+    });
+    // Also clean verbose metadata out of any remaining room strings
+    cleaned.forEach(c => {
+      if (c.room && dirtyRe.test(c.room)) {
+        const loc = c.room.match(/(?:上课地点|教室|地点)[:：]\s*([^\s教师周次]+)/);
+        c.room = loc ? loc[1].trim() : c.room.replace(dirtyRe, '').trim();
+      }
+    });
+    state.courses = cleaned;
+    const removed = before - cleaned.length;
+    if (removed > 0) saveState();
+    return removed;
   }
 
   /* ================= MODAL STACK & BACK HANDLER ================= */
@@ -625,9 +659,11 @@
       tomorrowCourses.forEach(c => {
         const sSlot = state.timeSlots[c.startPeriod - 1] || { start: '--:--' };
         html += '<div class="setting-row" data-detail-id="' + escapeHtml(c.id) + '" style="cursor:pointer;">'
-          + '<div><div class="setting-label">' + escapeHtml(c.name) + '</div>'
-          + '<div class="setting-hint">第 ' + c.startPeriod + '-' + c.endPeriod + ' 节 (' + escapeHtml(sSlot.start) + ')' + (c.room ? ' · ' + escapeHtml(c.room) : '') + '</div></div>'
-          + '<span style="color:var(--text-muted);font-size:12px;">详情 ›</span>'
+          + '<div style="flex:1;min-width:0;">'
+          + '<div class="setting-label" style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">' + escapeHtml(c.name) + '</div>'
+          + '<div class="setting-hint" style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">第 ' + c.startPeriod + '-' + c.endPeriod + ' 节 (' + escapeHtml(sSlot.start) + ')' + (c.room ? ' · ' + escapeHtml(c.room) : '') + '</div>'
+          + '</div>'
+          + '<span style="color:var(--text-muted);font-size:12px;flex-shrink:0;white-space:nowrap;">详情 ›</span>'
           + '</div>';
       });
       html += '</div>';
@@ -1077,7 +1113,8 @@
     document.getElementById('setting-start-date').value = state.settings.semesterStart || getCurrentMondayISO();
     document.getElementById('val-total-weeks').textContent = (state.settings.totalWeeks || 20) + ' 周';
     document.getElementById('val-max-periods').textContent = (state.settings.maxPeriods || 12) + ' 节';
-    document.getElementById('val-theme').textContent = state.settings.theme === 'light' ? '晨光浅色' : '暗夜流光';
+    const themeInfo = THEME_META[state.settings.theme] || THEME_META.dark;
+    document.getElementById('val-theme').textContent = themeInfo.label;
     document.getElementById('setting-course-count').textContent = '共 ' + state.courses.length + ' 门课程';
 
     const tWeekends = document.getElementById('toggle-weekends');
@@ -1417,8 +1454,12 @@
     });
     document.getElementById('btn-pick-theme').addEventListener('click', () => {
       openPicker('选择界面主题', [
-        { value: 'dark', label: '暗夜流光 (深色)' },
-        { value: 'light', label: '晨光浅色 (浅色)' }
+        { value: 'dark',        label: '暗夜流光 (深邃低饱和)' },
+        { value: 'light',       label: '晨光浅色 (清透冷白)' },
+        { value: 'mist-blue',   label: '雾霭晴蓝 (莫兰迪浅蓝)' },
+        { value: 'sage-green',  label: '青岚薄荷 (莫兰迪浅绿)' },
+        { value: 'sakura-mist', label: '柔雾樱粉 (莫兰迪淡粉)' },
+        { value: 'warm-oat',    label: '燕麦暖砂 (低饱和米杏)' }
       ], state.settings.theme, (val) => {
         state.settings.theme = val;
         saveState();
@@ -1429,6 +1470,7 @@
 
     document.getElementById('btn-dedup-courses').addEventListener('click', () => {
       const before = state.courses.length;
+      sanitizeCorruptedListCourses();
       const seen = new Set();
       state.courses = state.courses.filter(c => {
         const normName = String(c.name || '').replace(/\s+/g, '').toLowerCase();
@@ -1441,8 +1483,9 @@
       saveState();
       renderSettings();
       renderTimetable();
+      if (activeTab === 'today') renderToday();
       haptic('tap');
-      showToast(removed > 0 ? ('已清理 ' + removed + ' 条重复课程') : '当前没有重复课程');
+      showToast(removed > 0 ? ('已清理 ' + removed + ' 条异常/重复课程') : '当前没有重复或异常课程');
     });
 
     document.getElementById('btn-clear-all').addEventListener('click', () => {
@@ -1529,6 +1572,7 @@
   }
 
   /* ================= INIT ================= */
+  sanitizeCorruptedListCourses();
   applyTheme();
   bindEvents();
   renderTimetable();

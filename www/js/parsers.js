@@ -364,10 +364,25 @@
       let periodRange = { start: defaultStart, end: defaultEnd };
 
       for (let i = 1; i < chunk.length; i++) {
-        const line = chunk[i];
+        let line = chunk[i];
+        // Strip verbose ZFSoft list-view metadata if present
+        line = line.replace(/(?:教学班(?:组成)?|考核方式|选课备注|课程学时组成|周学时|总学时|学分)[:：].*$/g, '').trim();
+        if (!line) continue;
+
+        // Handle combined line like "校区:南区 上课地点:教学楼212 教师：张老师"
+        const locMatch = line.match(/(?:上课地点|教室|地点)[:：]\s*([^\s教师周次]+)/);
+        if (locMatch && !room) {
+          room = locMatch[1].trim();
+        }
+        const teaMatch = line.match(/(?:教师|老师)[:：]\s*([^\s教学班校区]+)/);
+        if (teaMatch && !teacher) {
+          teacher = teaMatch[1].trim();
+        }
+        if (locMatch || teaMatch) continue;
+
         // Check explicit labels
-        if (/^(?:周次|时间)[:：]/.test(line)) {
-          weeksText = line.replace(/^(?:周次|时间)[:：]\s*/, '');
+        if (/^(?:周次|周数|时间)[:：]/.test(line)) {
+          weeksText = line.replace(/^(?:周次|周数|时间)[:：]\s*/, '');
           continue;
         }
         if (/^(?:教室|地点|上课地点)[:：]/.test(line)) {
@@ -467,19 +482,22 @@
     let detected = '通用 HTML 课表';
 
     // 1. Try New ZFSoft (#kbgrid_table_0 with td id="day-period" and .timetable_con)
-    const zfBlocks = doc.querySelectorAll('.timetable_con');
+    // Strictly require td[id="day-period"] so list-view / detail tables below the grid are NEVER misassigned to Monday 1-2!
+    const zfRoot = doc.querySelector('#kbgrid_table_0') || doc;
+    const zfBlocks = Array.from(zfRoot.querySelectorAll('.timetable_con')).filter(block => {
+      const td = block.closest('td');
+      return !!(td && td.id && /^\d+-\d+$/.test(td.id));
+    });
     if (zfBlocks.length > 0) {
       detected = '正方教务系统 (新版)';
       zfBlocks.forEach(block => {
         const td = block.closest('td');
-        let day = 1, start = 1, end = 2;
-        if (td && td.id && /^\d+-\d+$/.test(td.id)) {
-          const parts = td.id.split('-');
-          day = parseInt(parts[0], 10);
-          start = parseInt(parts[1], 10);
-          const rs = parseInt(td.getAttribute('rowspan') || '1', 10);
-          end = start + Math.max(1, rs) - 1;
-        }
+        const parts = td.id.split('-');
+        const day = parseInt(parts[0], 10);
+        const start = parseInt(parts[1], 10);
+        const rs = parseInt(td.getAttribute('rowspan') || '1', 10);
+        const end = start + Math.max(1, rs) - 1;
+
         const titleEl = block.querySelector('.title, u, b, strong');
         const lines = extractTextBlocksFromEl(block);
         if (titleEl && titleEl.textContent.trim()) {
