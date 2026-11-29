@@ -1,0 +1,52 @@
+name: Deploy PWA
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'www/**'
+      - '.github/workflows/deploy-pwa.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: deploy-pwa
+  cancel-in-progress: true
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup SSH deploy key
+        run: |
+          mkdir -p ~/.ssh
+          printf '%s\n' "${{ secrets.PWA_DEPLOY_KEY }}" > ~/.ssh/id_ed25519
+          chmod 600 ~/.ssh/id_ed25519
+          ssh-keyscan github.com >> ~/.ssh/known_hosts 2>/dev/null
+
+      - name: Sync www to PWA repo
+        env:
+          SHA: ${{ github.sha }}
+        run: |
+          set -e
+          git clone --depth 1 git@github.com:Mr-Forrgetable/ClassFlow-PWA.git /tmp/pwa
+          rsync -a --delete --exclude '.git' www/ /tmp/pwa/
+          touch /tmp/pwa/.nojekyll
+          # 每次部署都换一份缓存名，保证已安装的 PWA 能拿到新文件
+          sed -i "s/classflow-shell-[A-Za-z0-9._-]*/classflow-shell-${SHA:0:8}/" /tmp/pwa/sw.js
+          cd /tmp/pwa
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git add -A
+          if git diff --cached --quiet; then
+            echo 'No changes to deploy.'
+            exit 0
+          fi
+          git commit -m "chore(pwa): sync from ${GITHUB_REPOSITORY}@${SHA:0:7}"
+          git push origin main
+          echo "Deployed ${SHA:0:7}"
