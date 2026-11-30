@@ -1862,4 +1862,24 @@
   document.addEventListener('visibilitychange', function () {
     if (!document.hidden) refreshWidgetStyle();
   });
-  refreshWidgetStyle();})();
+  refreshWidgetStyle();// ===== 平台差异：iOS 隐藏 Android 专属设置 =====
+  function applyPlatformVisibility() {
+    var platform = (window.Capacitor && typeof window.Capacitor.getPlatform === 'function')
+      ? window.Capacitor.getPlatform() : 'web';
+    var isAndroid = platform === 'android';
+    var start = document.getElementById('android-only-start');
+    var end = document.getElementById('android-only-end');
+    if (start && end) {
+      var el = start.nextElementSibling;
+      while (el && el !== end) {
+        el.style.display = isAndroid ? '' : 'none';
+        el = el.nextElementSibling;
+      }
+    }
+    var hint = document.getElementById('ios-only-hint');
+    if (hint) hint.style.display = isAndroid ? 'none' : '';
+  }
+  applyPlatformVisibility();
+  document.addEventListener('visibilitychange', function () {
+    if (!document.hidden) applyPlatformVisibility();
+  });})();
