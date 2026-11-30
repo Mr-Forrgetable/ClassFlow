@@ -9,4 +9,5 @@
     android:resizeMode="horizontal|vertical"
     android:widgetCategory="home_screen|keyguard"
     android:description="@string/widget_next_desc"
+    android:previewImage="@drawable/widget_next_preview"
     android:previewLayout="@layout/widget_next_glass" />

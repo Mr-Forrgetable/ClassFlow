@@ -13,4 +13,5 @@
     android:resizeMode="horizontal|vertical"
     android:widgetCategory="home_screen|keyguard"
     android:description="@string/widget_today_desc"
+    android:previewImage="@drawable/widget_today_preview"
     android:previewLayout="@layout/widget_today_glass" />
