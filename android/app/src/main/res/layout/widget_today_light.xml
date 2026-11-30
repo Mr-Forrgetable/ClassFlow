@@ -1,0 +1,460 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:id="@+id/widget_today_root"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:orientation="vertical"
+    android:background="@drawable/widget_light_bg"
+    android:paddingLeft="13dp"
+    android:paddingRight="13dp"
+    android:paddingTop="11dp"
+    android:paddingBottom="9dp">
+
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:orientation="horizontal"
+        android:gravity="center_vertical"
+        android:layout_marginBottom="7dp">
+
+        <TextView
+            android:id="@+id/wt_header_title"
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:layout_weight="1"
+            android:text="今日课表"
+            android:textColor="#1B2434"
+            android:textSize="12.5sp"
+            android:textStyle="bold"
+            android:singleLine="true"
+            android:ellipsize="end" />
+
+        <TextView
+            android:id="@+id/wt_header_badge"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:background="@drawable/widget_pill_light"
+            android:paddingLeft="8dp"
+            android:paddingRight="8dp"
+            android:paddingTop="1.5dp"
+            android:paddingBottom="1.5dp"
+            android:text="0 节"
+            android:textColor="#2F5BC4"
+            android:textSize="9.5sp"
+            android:textStyle="bold" />
+    </LinearLayout>
+
+    <TextView
+        android:id="@+id/wt_empty"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:text="今天没有课，好好休息"
+        android:textColor="#7C8AA0"
+        android:textSize="11sp"
+        android:layout_marginTop="6dp"
+        android:visibility="gone" />
+
+    <LinearLayout
+        android:id="@+id/wt_row_1"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:orientation="horizontal"
+        android:gravity="center_vertical"
+        android:paddingTop="3.5dp"
+        android:paddingBottom="3.5dp">
+
+        <TextView
+            android:id="@+id/wt_r1_time"
+            android:layout_width="38dp"
+            android:layout_height="wrap_content"
+            android:text="08:00"
+            android:textColor="#3D66CC"
+            android:textSize="10sp"
+            android:textStyle="bold"
+            android:gravity="end"
+            android:singleLine="true" />
+
+        <LinearLayout
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:layout_weight="1"
+            android:layout_marginStart="9dp"
+            android:orientation="vertical">
+
+            <TextView
+                android:id="@+id/wt_r1_name"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:text="课程"
+                android:textColor="#16202F"
+                android:textSize="12sp"
+                android:textStyle="bold"
+                android:singleLine="true"
+                android:ellipsize="end" />
+
+            <TextView
+                android:id="@+id/wt_r1_meta"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:text="教室 · 第1-2节"
+                android:textColor="#6B7A90"
+                android:textSize="9sp"
+                android:singleLine="true"
+                android:ellipsize="end" />
+        </LinearLayout>
+    </LinearLayout>
+    <LinearLayout
+        android:id="@+id/wt_row_2"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:orientation="horizontal"
+        android:gravity="center_vertical"
+        android:paddingTop="3.5dp"
+        android:paddingBottom="3.5dp">
+
+        <TextView
+            android:id="@+id/wt_r2_time"
+            android:layout_width="38dp"
+            android:layout_height="wrap_content"
+            android:text="08:00"
+            android:textColor="#3D66CC"
+            android:textSize="10sp"
+            android:textStyle="bold"
+            android:gravity="end"
+            android:singleLine="true" />
+
+        <LinearLayout
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:layout_weight="1"
+            android:layout_marginStart="9dp"
+            android:orientation="vertical">
+
+            <TextView
+                android:id="@+id/wt_r2_name"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:text="课程"
+                android:textColor="#16202F"
+                android:textSize="12sp"
+                android:textStyle="bold"
+                android:singleLine="true"
+                android:ellipsize="end" />
+
+            <TextView
+                android:id="@+id/wt_r2_meta"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:text="教室 · 第1-2节"
+                android:textColor="#6B7A90"
+                android:textSize="9sp"
+                android:singleLine="true"
+                android:ellipsize="end" />
+        </LinearLayout>
+    </LinearLayout>
+    <LinearLayout
+        android:id="@+id/wt_row_3"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:orientation="horizontal"
+        android:gravity="center_vertical"
+        android:paddingTop="3.5dp"
+        android:paddingBottom="3.5dp">
+
+        <TextView
+            android:id="@+id/wt_r3_time"
+            android:layout_width="38dp"
+            android:layout_height="wrap_content"
+            android:text="08:00"
+            android:textColor="#3D66CC"
+            android:textSize="10sp"
+            android:textStyle="bold"
+            android:gravity="end"
+            android:singleLine="true" />
+
+        <LinearLayout
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:layout_weight="1"
+            android:layout_marginStart="9dp"
+            android:orientation="vertical">
+
+            <TextView
+                android:id="@+id/wt_r3_name"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:text="课程"
+                android:textColor="#16202F"
+                android:textSize="12sp"
+                android:textStyle="bold"
+                android:singleLine="true"
+                android:ellipsize="end" />
+
+            <TextView
+                android:id="@+id/wt_r3_meta"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:text="教室 · 第1-2节"
+                android:textColor="#6B7A90"
+                android:textSize="9sp"
+                android:singleLine="true"
+                android:ellipsize="end" />
+        </LinearLayout>
+    </LinearLayout>
+    <LinearLayout
+        android:id="@+id/wt_row_4"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:orientation="horizontal"
+        android:gravity="center_vertical"
+        android:paddingTop="3.5dp"
+        android:paddingBottom="3.5dp">
+
+        <TextView
+            android:id="@+id/wt_r4_time"
+            android:layout_width="38dp"
+            android:layout_height="wrap_content"
+            android:text="08:00"
+            android:textColor="#3D66CC"
+            android:textSize="10sp"
+            android:textStyle="bold"
+            android:gravity="end"
+            android:singleLine="true" />
+
+        <LinearLayout
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:layout_weight="1"
+            android:layout_marginStart="9dp"
+            android:orientation="vertical">
+
+            <TextView
+                android:id="@+id/wt_r4_name"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:text="课程"
+                android:textColor="#16202F"
+                android:textSize="12sp"
+                android:textStyle="bold"
+                android:singleLine="true"
+                android:ellipsize="end" />
+
+            <TextView
+                android:id="@+id/wt_r4_meta"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:text="教室 · 第1-2节"
+                android:textColor="#6B7A90"
+                android:textSize="9sp"
+                android:singleLine="true"
+                android:ellipsize="end" />
+        </LinearLayout>
+    </LinearLayout>
+    <LinearLayout
+        android:id="@+id/wt_row_5"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:orientation="horizontal"
+        android:gravity="center_vertical"
+        android:paddingTop="3.5dp"
+        android:paddingBottom="3.5dp">
+
+        <TextView
+            android:id="@+id/wt_r5_time"
+            android:layout_width="38dp"
+            android:layout_height="wrap_content"
+            android:text="08:00"
+            android:textColor="#3D66CC"
+            android:textSize="10sp"
+            android:textStyle="bold"
+            android:gravity="end"
+            android:singleLine="true" />
+
+        <LinearLayout
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:layout_weight="1"
+            android:layout_marginStart="9dp"
+            android:orientation="vertical">
+
+            <TextView
+                android:id="@+id/wt_r5_name"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:text="课程"
+                android:textColor="#16202F"
+                android:textSize="12sp"
+                android:textStyle="bold"
+                android:singleLine="true"
+                android:ellipsize="end" />
+
+            <TextView
+                android:id="@+id/wt_r5_meta"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:text="教室 · 第1-2节"
+                android:textColor="#6B7A90"
+                android:textSize="9sp"
+                android:singleLine="true"
+                android:ellipsize="end" />
+        </LinearLayout>
+    </LinearLayout>
+    <LinearLayout
+        android:id="@+id/wt_row_6"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:orientation="horizontal"
+        android:gravity="center_vertical"
+        android:paddingTop="3.5dp"
+        android:paddingBottom="3.5dp">
+
+        <TextView
+            android:id="@+id/wt_r6_time"
+            android:layout_width="38dp"
+            android:layout_height="wrap_content"
+            android:text="08:00"
+            android:textColor="#3D66CC"
+            android:textSize="10sp"
+            android:textStyle="bold"
+            android:gravity="end"
+            android:singleLine="true" />
+
+        <LinearLayout
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:layout_weight="1"
+            android:layout_marginStart="9dp"
+            android:orientation="vertical">
+
+            <TextView
+                android:id="@+id/wt_r6_name"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:text="课程"
+                android:textColor="#16202F"
+                android:textSize="12sp"
+                android:textStyle="bold"
+                android:singleLine="true"
+                android:ellipsize="end" />
+
+            <TextView
+                android:id="@+id/wt_r6_meta"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:text="教室 · 第1-2节"
+                android:textColor="#6B7A90"
+                android:textSize="9sp"
+                android:singleLine="true"
+                android:ellipsize="end" />
+        </LinearLayout>
+    </LinearLayout>
+    <LinearLayout
+        android:id="@+id/wt_row_7"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:orientation="horizontal"
+        android:gravity="center_vertical"
+        android:paddingTop="3.5dp"
+        android:paddingBottom="3.5dp">
+
+        <TextView
+            android:id="@+id/wt_r7_time"
+            android:layout_width="38dp"
+            android:layout_height="wrap_content"
+            android:text="08:00"
+            android:textColor="#3D66CC"
+            android:textSize="10sp"
+            android:textStyle="bold"
+            android:gravity="end"
+            android:singleLine="true" />
+
+        <LinearLayout
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:layout_weight="1"
+            android:layout_marginStart="9dp"
+            android:orientation="vertical">
+
+            <TextView
+                android:id="@+id/wt_r7_name"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:text="课程"
+                android:textColor="#16202F"
+                android:textSize="12sp"
+                android:textStyle="bold"
+                android:singleLine="true"
+                android:ellipsize="end" />
+
+            <TextView
+                android:id="@+id/wt_r7_meta"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:text="教室 · 第1-2节"
+                android:textColor="#6B7A90"
+                android:textSize="9sp"
+                android:singleLine="true"
+                android:ellipsize="end" />
+        </LinearLayout>
+    </LinearLayout>
+    <LinearLayout
+        android:id="@+id/wt_row_8"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:orientation="horizontal"
+        android:gravity="center_vertical"
+        android:paddingTop="3.5dp"
+        android:paddingBottom="3.5dp">
+
+        <TextView
+            android:id="@+id/wt_r8_time"
+            android:layout_width="38dp"
+            android:layout_height="wrap_content"
+            android:text="08:00"
+            android:textColor="#3D66CC"
+            android:textSize="10sp"
+            android:textStyle="bold"
+            android:gravity="end"
+            android:singleLine="true" />
+
+        <LinearLayout
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:layout_weight="1"
+            android:layout_marginStart="9dp"
+            android:orientation="vertical">
+
+            <TextView
+                android:id="@+id/wt_r8_name"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:text="课程"
+                android:textColor="#16202F"
+                android:textSize="12sp"
+                android:textStyle="bold"
+                android:singleLine="true"
+                android:ellipsize="end" />
+
+            <TextView
+                android:id="@+id/wt_r8_meta"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:text="教室 · 第1-2节"
+                android:textColor="#6B7A90"
+                android:textSize="9sp"
+                android:singleLine="true"
+                android:ellipsize="end" />
+        </LinearLayout>
+    </LinearLayout>
+
+    <TextView
+        android:id="@+id/wt_footer"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:text="还有 3 节 · 点开查看"
+        android:textColor="#8A97A8"
+        android:textSize="9sp"
+        android:layout_marginTop="4dp"
+        android:visibility="gone" />
+
+</LinearLayout>

@@ -1825,4 +1825,41 @@
       }
     } catch (_) {}
   }
-})();
+// ===== 小组件风格切换 =====
+  function setWidgetStyleUi(style) {
+    document.querySelectorAll('.widget-style-opt').forEach(function (b) {
+      b.classList.toggle('active', b.dataset.style === style);
+    });
+  }
+
+  async function refreshWidgetStyle() {
+    var plugin = window.Capacitor && window.Capacitor.Plugins && window.Capacitor.Plugins.ScheduleSync;
+    if (!plugin || typeof plugin.getWidgetStyle !== 'function') return;
+    try {
+      var r = await plugin.getWidgetStyle();
+      setWidgetStyleUi((r && r.style) || 'glass');
+    } catch (_) {}
+  }
+
+  document.addEventListener('click', async function (e) {
+    var btn = e.target.closest && e.target.closest('.widget-style-opt');
+    if (!btn) return;
+    var style = btn.dataset.style;
+    setWidgetStyleUi(style);
+    var plugin = window.Capacitor && window.Capacitor.Plugins && window.Capacitor.Plugins.ScheduleSync;
+    if (plugin && typeof plugin.setWidgetStyle === 'function') {
+      try {
+        await plugin.setWidgetStyle({ style: style });
+        showToast('小组件风格已切换');
+      } catch (err) {
+        showToast('切换失败：' + (err && err.message ? err.message : err));
+      }
+    } else {
+      showToast('网页预览不支持切换小组件');
+    }
+  });
+
+  document.addEventListener('visibilitychange', function () {
+    if (!document.hidden) refreshWidgetStyle();
+  });
+  refreshWidgetStyle();})();

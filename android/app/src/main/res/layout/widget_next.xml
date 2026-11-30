@@ -17,7 +17,7 @@
         android:paddingTop="3dp"
         android:paddingBottom="3dp"
         android:text="下节课"
-        android:textColor="#A8C7FF"
+          android:textColor="#A8C7FF"
         android:textSize="11sp"
         android:textStyle="bold" />
 

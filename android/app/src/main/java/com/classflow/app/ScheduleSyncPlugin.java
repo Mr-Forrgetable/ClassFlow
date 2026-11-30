@@ -112,6 +112,28 @@ public class ScheduleSyncPlugin extends Plugin {
 
     /** 是否已加入「忽略电池优化」白名单 */
     @PluginMethod
+    public void getWidgetStyle(PluginCall call) {
+        String s = getContext().getSharedPreferences("classflow_widget", Context.MODE_PRIVATE)
+                .getString(ClassWidgetTodayProvider.styleKey(), "glass");
+        JSObject ret = new JSObject();
+        ret.put("style", s == null ? "glass" : s);
+        call.resolve(ret);
+    }
+
+    @PluginMethod
+    public void setWidgetStyle(PluginCall call) {
+        String s = call.getString("style", "glass");
+        if (!"light".equals(s) && !"morandi".equals(s) && !"dark".equals(s)) s = "glass";
+        getContext().getSharedPreferences("classflow_widget", Context.MODE_PRIVATE)
+                .edit().putString(ClassWidgetTodayProvider.styleKey(), s).apply();
+        ClassWidgetTodayProvider.updateAllWidgets(getContext());
+        ClassWidgetNextProvider.updateAllWidgets(getContext());
+        JSObject ret = new JSObject();
+        ret.put("style", s);
+        call.resolve(ret);
+    }
+
+    @PluginMethod
     public void isIgnoringBatteryOptimizations(PluginCall call) {
         JSObject ret = new JSObject();
         boolean ignoring = true;

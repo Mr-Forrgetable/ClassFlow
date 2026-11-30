@@ -9,8 +9,8 @@
     android:maxResizeWidth="400dp"
     android:maxResizeHeight="600dp"
     android:updatePeriodMillis="1800000"
-    android:initialLayout="@layout/widget_today"
+    android:initialLayout="@layout/widget_today_glass"
     android:resizeMode="horizontal|vertical"
     android:widgetCategory="home_screen|keyguard"
     android:description="@string/widget_today_desc"
-    android:previewLayout="@layout/widget_today" />
+    android:previewLayout="@layout/widget_today_glass" />

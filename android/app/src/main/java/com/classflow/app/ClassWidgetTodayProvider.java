@@ -92,8 +92,22 @@ public class ClassWidgetTodayProvider extends AppWidgetProvider {
         return rows;
     }
 
+    /** 0=玻璃 1=浅色 2=莫兰迪 3=纯深色 */
+    static String styleKey() { return "widget_today_style"; }
+
+    static int layoutForStyle(Context context) {
+        String s = context.getSharedPreferences("classflow_widget", Context.MODE_PRIVATE)
+                .getString(styleKey(), "glass");
+        switch (s == null ? "glass" : s) {
+            case "light": return R.layout.widget_today_light;
+            case "morandi": return R.layout.widget_today_morandi;
+            case "dark": return R.layout.widget_today_dark;
+            default: return R.layout.widget_today_glass;
+        }
+    }
+
     private static void updateSingleWidget(Context context, AppWidgetManager mgr, int widgetId) {
-        RemoteViews views = new RemoteViews(context.getPackageName(), R.layout.widget_today);
+        RemoteViews views = new RemoteViews(context.getPackageName(), layoutForStyle(context));
 
         Intent launch = new Intent(context, MainActivity.class);
         PendingIntent pi = PendingIntent.getActivity(

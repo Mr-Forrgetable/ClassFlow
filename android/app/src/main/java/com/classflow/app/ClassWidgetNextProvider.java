@@ -37,7 +37,16 @@ public class ClassWidgetNextProvider extends AppWidgetProvider {
     }
 
     private static void updateSingleWidget(Context context, AppWidgetManager mgr, int widgetId) {
-        RemoteViews views = new RemoteViews(context.getPackageName(), R.layout.widget_next);
+        String style = context.getSharedPreferences("classflow_widget", Context.MODE_PRIVATE)
+                .getString(ClassWidgetTodayProvider.styleKey(), "glass");
+        int nextLayout;
+        switch (style == null ? "glass" : style) {
+            case "light": nextLayout = R.layout.widget_next_light; break;
+            case "morandi": nextLayout = R.layout.widget_next_morandi; break;
+            case "dark": nextLayout = R.layout.widget_next_dark; break;
+            default: nextLayout = R.layout.widget_next_glass; break;
+        }
+        RemoteViews views = new RemoteViews(context.getPackageName(), nextLayout);
 
         Intent launch = new Intent(context, MainActivity.class);
         PendingIntent pi = PendingIntent.getActivity(
