@@ -4,4 +4,6 @@
     <string name="title_activity_main">ClassFlow</string>
     <string name="package_name">com.classflow.app</string>
     <string name="custom_url_scheme">com.classflow.app</string>
+    <string name="widget_today_desc">今日课程一目了然：时间、课程、教室，随小组件高度自动显示更多节次</string>
+    <string name="widget_next_desc">下一节课倒计时，锁屏与桌面常驻</string>
 </resources>

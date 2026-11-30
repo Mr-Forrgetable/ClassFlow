@@ -6,6 +6,7 @@ import android.appwidget.AppWidgetProvider;
 import android.content.ComponentName;
 import android.content.Context;
 import android.content.Intent;
+import android.os.Bundle;
 import android.view.View;
 import android.widget.RemoteViews;
 
@@ -18,11 +19,45 @@ public class ClassWidgetTodayProvider extends AppWidgetProvider {
 
     private static final String[] DAY_NAMES = {"", "周一", "周二", "周三", "周四", "周五", "周六", "周日"};
 
+    /** 小组件里最多预留的行数（与 widget_today.xml 一致） */
+    private static final int MAX_ROWS = 8;
+
+    /** 单行高度估算（dp），用于按组件高度计算能放几节 */
+    private static final float ROW_HEIGHT_DP = 34f;
+
+    /** header + 内边距 + footer 预留高度（dp） */
+    private static final float CHROME_DP = 58f;
+
+    private static final int[] ROW_IDS = {
+            R.id.wt_row_1, R.id.wt_row_2, R.id.wt_row_3, R.id.wt_row_4,
+            R.id.wt_row_5, R.id.wt_row_6, R.id.wt_row_7, R.id.wt_row_8
+    };
+    private static final int[] TIME_IDS = {
+            R.id.wt_r1_time, R.id.wt_r2_time, R.id.wt_r3_time, R.id.wt_r4_time,
+            R.id.wt_r5_time, R.id.wt_r6_time, R.id.wt_r7_time, R.id.wt_r8_time
+    };
+    private static final int[] NAME_IDS = {
+            R.id.wt_r1_name, R.id.wt_r2_name, R.id.wt_r3_name, R.id.wt_r4_name,
+            R.id.wt_r5_name, R.id.wt_r6_name, R.id.wt_r7_name, R.id.wt_r8_name
+    };
+    private static final int[] META_IDS = {
+            R.id.wt_r1_meta, R.id.wt_r2_meta, R.id.wt_r3_meta, R.id.wt_r4_meta,
+            R.id.wt_r5_meta, R.id.wt_r6_meta, R.id.wt_r7_meta, R.id.wt_r8_meta
+    };
+
     @Override
     public void onUpdate(Context context, AppWidgetManager appWidgetManager, int[] appWidgetIds) {
         for (int id : appWidgetIds) {
             updateSingleWidget(context, appWidgetManager, id);
         }
+    }
+
+    @Override
+    public void onAppWidgetOptionsChanged(Context context, AppWidgetManager appWidgetManager,
+                                          int appWidgetId, Bundle newOptions) {
+        super.onAppWidgetOptionsChanged(context, appWidgetManager, appWidgetId, newOptions);
+        // 用户拉伸小组件后立刻重排，不用等下一次 30 分钟刷新
+        updateSingleWidget(context, appWidgetManager, appWidgetId);
     }
 
     public static void updateAllWidgets(Context context) {
@@ -35,6 +70,26 @@ public class ClassWidgetTodayProvider extends AppWidgetProvider {
                 updateSingleWidget(context, mgr, id);
             }
         }
+    }
+
+    /** 按当前组件高度算出能显示几节（1 ~ MAX_ROWS） */
+    private static int rowsForHeight(Context context, AppWidgetManager mgr, int widgetId) {
+        int rows = 3;
+        try {
+            Bundle opts = mgr.getAppWidgetOptions(widgetId);
+            int minHeightDp = opts.getInt(AppWidgetManager.OPTION_APPWIDGET_MIN_HEIGHT, 0);
+            int maxHeightDp = opts.getInt(AppWidgetManager.OPTION_APPWIDGET_MAX_HEIGHT, 0);
+            int h = Math.max(minHeightDp, maxHeightDp);
+            if (h <= 0) {
+                // 没有 options 时按 4x3 估算
+                h = 180;
+            }
+            rows = (int) Math.floor((h - CHROME_DP) / ROW_HEIGHT_DP);
+        } catch (Exception ignored) {
+        }
+        if (rows < 1) rows = 1;
+        if (rows > MAX_ROWS) rows = MAX_ROWS;
+        return rows;
     }
 
     private static void updateSingleWidget(Context context, AppWidgetManager mgr, int widgetId) {
@@ -61,43 +116,55 @@ public class ClassWidgetTodayProvider extends AppWidgetProvider {
         }
 
         views.setTextViewText(R.id.wt_header_title, "第" + weekNum + "周 · " + dateLabel);
-        views.setTextViewText(R.id.wt_header_badge, occs.size() + " 门课");
+        views.setTextViewText(R.id.wt_header_badge, occs.size() + " 节");
 
-        int[] rowIds = {R.id.wt_row_1, R.id.wt_row_2, R.id.wt_row_3};
-        int[] timeIds = {R.id.wt_r1_time, R.id.wt_r2_time, R.id.wt_r3_time};
-        int[] nameIds = {R.id.wt_r1_name, R.id.wt_r2_name, R.id.wt_r3_name};
-        int[] metaIds = {R.id.wt_r1_meta, R.id.wt_r2_meta, R.id.wt_r3_meta};
+        int visibleRows = rowsForHeight(context, mgr, widgetId);
 
         if (occs.isEmpty()) {
             views.setViewVisibility(R.id.wt_empty, View.VISIBLE);
-            for (int rowId : rowIds) views.setViewVisibility(rowId, View.GONE);
+            for (int r = 0; r < MAX_ROWS; r++) views.setViewVisibility(ROW_IDS[r], View.GONE);
+            views.setViewVisibility(R.id.wt_footer, View.GONE);
+            mgr.updateAppWidget(widgetId, views);
+            return;
+        }
+
+        views.setViewVisibility(R.id.wt_empty, View.GONE);
+
+        // 节数多于可见行时，优先从「还没上完的第一节」开始显示
+        long nowMs = System.currentTimeMillis();
+        int startIndex = 0;
+        if (occs.size() > visibleRows) {
+            for (int i = 0; i < occs.size(); i++) {
+                if (occs.get(i).endMillis >= nowMs) {
+                    startIndex = Math.min(i, occs.size() - visibleRows);
+                    break;
+                }
+            }
+        }
+
+        int shown = 0;
+        for (int r = 0; r < MAX_ROWS; r++) {
+            int idx = startIndex + r;
+            if (r < visibleRows && idx < occs.size()) {
+                ClassReminderScheduler.ClassOccurrence c = occs.get(idx);
+                boolean ongoing = nowMs >= c.startMillis && nowMs <= c.endMillis;
+                views.setViewVisibility(ROW_IDS[r], View.VISIBLE);
+                views.setTextViewText(TIME_IDS[r], c.startHM);
+                views.setTextViewText(NAME_IDS[r], (ongoing ? "▶ " : "") + c.name);
+                String room = (c.room != null && !c.room.trim().isEmpty()) ? c.room.trim() : "教室待定";
+                views.setTextViewText(META_IDS[r], room + " · 第" + c.startPeriod + "-" + c.endPeriod + "节");
+                shown++;
+            } else {
+                views.setViewVisibility(ROW_IDS[r], View.GONE);
+            }
+        }
+
+        int remaining = occs.size() - startIndex - shown;
+        if (remaining > 0) {
+            views.setViewVisibility(R.id.wt_footer, View.VISIBLE);
+            views.setTextViewText(R.id.wt_footer, "还有 " + remaining + " 节 · 拉高小组件或点开查看");
         } else {
-            views.setViewVisibility(R.id.wt_empty, View.GONE);
-            // Prioritize upcoming/ongoing courses first if more than 3
-            long nowMs = System.currentTimeMillis();
-            int startIndex = 0;
-            if (occs.size() > 3) {
-                for (int i = 0; i < occs.size(); i++) {
-                    if (occs.get(i).endMillis >= nowMs) {
-                        startIndex = Math.min(i, occs.size() - 3);
-                        break;
-                    }
-                }
-            }
-            for (int r = 0; r < 3; r++) {
-                int idx = startIndex + r;
-                if (idx < occs.size()) {
-                    ClassReminderScheduler.ClassOccurrence c = occs.get(idx);
-                    views.setViewVisibility(rowIds[r], View.VISIBLE);
-                    views.setTextViewText(timeIds[r], c.startHM);
-                    views.setTextViewText(nameIds[r], c.name);
-                    String meta = (c.room != null && !c.room.isEmpty() ? "@" + c.room : "待定教室")
-                            + " · 第" + c.startPeriod + "-" + c.endPeriod + "节";
-                    views.setTextViewText(metaIds[r], meta);
-                } else {
-                    views.setViewVisibility(rowIds[r], View.GONE);
-                }
-            }
+            views.setViewVisibility(R.id.wt_footer, View.GONE);
         }
 
         mgr.updateAppWidget(widgetId, views);
