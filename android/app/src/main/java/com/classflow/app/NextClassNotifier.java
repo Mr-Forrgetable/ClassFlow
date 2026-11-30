@@ -29,7 +29,7 @@ import java.util.List;
  */
 public final class NextClassNotifier {
 
-    private static final String CHANNEL_ID = "classflow_next_class_v1";
+    private static final String CHANNEL_ID = "classflow_next_class_v2";
     private static final int NOTIFICATION_ID = 4101;
     private static final long VISIBLE_WINDOW_MS = 3L * 60L * 60L * 1000L;
 
@@ -80,7 +80,7 @@ public final class NextClassNotifier {
         }
 
         long deltaMs = target.startMillis - nowMs;
-        if (!inClass && !tomorrow && deltaMs > VISIBLE_WINDOW_MS) {
+        if (false) { // 1.2.9：不再隐藏远期课程，常驻通知始终显示下节课
             // 离得太远，先不打扰；等临近再出现
             nm.cancel(NOTIFICATION_ID);
             return;
@@ -125,7 +125,7 @@ public final class NextClassNotifier {
                 .setChronometerCountDown(!tomorrow && !inClass)
                 .setWhen(tomorrow ? System.currentTimeMillis() : target.startMillis)
                 .setCategory(NotificationCompat.CATEGORY_STATUS)
-                .setPriority(NotificationCompat.PRIORITY_LOW)
+                .setPriority(NotificationCompat.PRIORITY_DEFAULT)
                 .setVisibility(NotificationCompat.VISIBILITY_PUBLIC)
                 .setContentIntent(contentPi);
 
@@ -142,7 +142,7 @@ public final class NextClassNotifier {
         if (Build.VERSION.SDK_INT < Build.VERSION_CODES.O) return;
         if (nm.getNotificationChannel(CHANNEL_ID) != null) return;
         NotificationChannel channel = new NotificationChannel(
-                CHANNEL_ID, "下节课常驻提示", NotificationManager.IMPORTANCE_LOW);
+                CHANNEL_ID, "下节课常驻提示", NotificationManager.IMPORTANCE_DEFAULT);
         channel.setDescription("在通知栏与锁屏显示下一节课；可随时关闭");
         channel.setShowBadge(false);
         channel.enableVibration(false);

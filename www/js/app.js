@@ -1640,6 +1640,68 @@
       });
     }
 
+    // ===== 后台保活：忽略电池优化 =====
+    function batteryPlugin() {
+      return window.Capacitor && window.Capacitor.Plugins && window.Capacitor.Plugins.ScheduleSync;
+    }
+
+    async function refreshBatteryOptStatus() {
+      const statusEl = document.getElementById('battery-opt-status');
+      const btn = document.getElementById('btn-battery-opt');
+      if (!statusEl) return;
+      const plugin = batteryPlugin();
+      if (!plugin || typeof plugin.isIgnoringBatteryOptimizations !== 'function') {
+        statusEl.textContent = '仅 Android App 内可用（网页预览无法检测）';
+        if (btn) btn.style.display = 'none';
+        return;
+      }
+      try {
+        const res = await plugin.isIgnoringBatteryOptimizations();
+        if (res && res.ignoring) {
+          statusEl.textContent = '已加入白名单 · 后台不会被省电策略清理';
+          statusEl.style.color = 'var(--accent)';
+          if (btn) { btn.textContent = '已完成'; btn.disabled = true; }
+        } else {
+          statusEl.textContent = '未加入白名单 · 锁屏提醒可能被系统拦截';
+          statusEl.style.color = '';
+          if (btn) { btn.textContent = '去设置'; btn.disabled = false; }
+        }
+      } catch (e) {
+        statusEl.textContent = '检测失败：' + (e && e.message ? e.message : e);
+      }
+    }
+
+    const batteryBtn = document.getElementById('btn-battery-opt');
+    if (batteryBtn) {
+      batteryBtn.addEventListener('click', async () => {
+        haptic('tap');
+        const plugin = batteryPlugin();
+        if (!plugin || typeof plugin.requestIgnoreBatteryOptimizations !== 'function') {
+          showToast('请在 App 内操作');
+          return;
+        }
+        try {
+          await plugin.requestIgnoreBatteryOptimizations();
+          showToast('请在系统弹窗中选「允许」');
+        } catch (_) {
+          showToast('打开设置失败，请手动到系统设置中关闭省电限制');
+        }
+      });
+    }
+
+    const batteryRefreshBtn = document.getElementById('btn-battery-refresh');
+    if (batteryRefreshBtn) {
+      batteryRefreshBtn.addEventListener('click', () => {
+        haptic('tap');
+        refreshBatteryOptStatus();
+      });
+    }
+
+    document.addEventListener('visibilitychange', () => {
+      if (!document.hidden) refreshBatteryOptStatus();
+    });
+    refreshBatteryOptStatus();
+
     document.getElementById('btn-dedup-courses').addEventListener('click', () => {
       const before = state.courses.length;
       sanitizeCorruptedListCourses();

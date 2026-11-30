@@ -57,7 +57,7 @@
 
       <!-- TAB 2: 今日课程 -->
       <section id="view-today" class="view-panel" aria-label="今日课程">
-        <header class="top-bar">
+        <header class="top-bar today-bar">
           <div>
             <div class="top-bar-title">今日日程</div>
             <div id="today-top-sub" class="top-bar-sub">实时节次状态</div>
@@ -264,6 +264,27 @@
             </div>
           </div>
 
+          <div class="section-label">后台保活（Android）</div>
+          <div class="glass-card">
+            <div class="setting-row">
+              <div>
+                <div class="setting-label">忽略电池优化</div>
+                <div class="setting-hint" id="battery-opt-hint">关闭系统的省电限制，避免上课提醒与常驻通知被后台清理</div>
+              </div>
+              <button id="btn-battery-opt" class="btn btn-secondary btn-sm">去设置</button>
+            </div>
+            <div class="setting-row">
+              <div>
+                <div class="setting-label">当前状态</div>
+                <div class="setting-hint" id="battery-opt-status">检测中…</div>
+              </div>
+              <button id="btn-battery-refresh" class="btn btn-secondary btn-sm">刷新</button>
+            </div>
+            <div class="setting-hint" style="margin-top:8px;">
+              部分国产 ROM（荣耀/华为/小米等）还需在「设置 → 应用 → ClassFlow → 耗电管理 / 自启动管理」里允许后台活动，否则锁屏提醒仍可能被拦截。
+            </div>
+          </div>
+
           <div class="section-label">AI 课程助理</div>
           <div class="glass-card" id="ai-settings-card">
             <div class="setting-hint" style="margin-bottom:10px;">AI 没配置也能用模板答案（今天几节课 / 明天几点开始 / 这周哪天空）；配置之后才会补上模型建议。</div>
@@ -292,7 +313,7 @@
             <div class="setting-row">
               <div>
                 <div class="setting-label">版本</div>
-                <div id="about-version" class="setting-hint">v1.2.8 · build 18</div>
+                <div id="about-version" class="setting-hint">v1.2.9 · build 19</div>
               </div>
             </div>
             <div class="setting-row" id="row-privacy" style="cursor:pointer;">

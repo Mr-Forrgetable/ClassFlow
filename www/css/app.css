@@ -1651,3 +1651,8 @@ body.modal-open .cf-ai-fab {
   pointer-events: none;
   transform: scale(.86);
 }
+/* ==== 今日页头部对齐修正 + hero 日期不换行（1.2.9）==== */
+.today-bar { align-items: flex-start; }
+.today-bar .pill-btn { margin-top: 2px; }
+.today-hero-top { flex-wrap: wrap; row-gap: 8px; }
+.today-date-big { white-space: nowrap; }
