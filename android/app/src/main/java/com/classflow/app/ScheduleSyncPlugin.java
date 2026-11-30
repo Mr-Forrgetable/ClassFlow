@@ -3,6 +3,8 @@ package com.classflow.app;
 import android.Manifest;
 import android.content.Context;
 import android.content.Intent;
+import android.appwidget.AppWidgetManager;
+import android.content.ComponentName;
 import android.content.SharedPreferences;
 import android.content.pm.PackageManager;
 import android.net.Uri;
@@ -172,5 +174,31 @@ public class ScheduleSyncPlugin extends Plugin {
             }
         }
         call.resolve(ret);
+    }
+
+    @PluginMethod
+    public void requestPinWidget(PluginCall call) {
+        JSObject ret = new JSObject();
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.O) {
+            ret.put("supported", false);
+            ret.put("requested", false);
+            ret.put("reason", "android_too_old");
+            call.resolve(ret);
+            return;
+        }
+        try {
+            AppWidgetManager mgr = AppWidgetManager.getInstance(getContext());
+            boolean supported = mgr.isRequestPinAppWidgetSupported();
+            boolean requested = false;
+            if (supported) {
+                ComponentName provider = new ComponentName(getContext(), ClassWidgetTodayProvider.class);
+                requested = mgr.requestPinAppWidget(provider, null, null);
+            }
+            ret.put("supported", supported);
+            ret.put("requested", requested);
+            call.resolve(ret);
+        } catch (Exception e) {
+            call.reject("request pin failed: " + e.getMessage());
+        }
     }
 }

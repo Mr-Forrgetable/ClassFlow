@@ -1882,4 +1882,35 @@
   applyPlatformVisibility();
   document.addEventListener('visibilitychange', function () {
     if (!document.hidden) applyPlatformVisibility();
-  });})();
+  });
+  // 一键添加小组件（Android 8+ 的 requestPinAppWidget）
+  (function bindPinWidget() {
+    var btn = document.getElementById('btn-pin-widget');
+    var status = document.getElementById('pin-widget-status');
+    if (!btn) return;
+    btn.addEventListener('click', async function () {
+      var plugin = window.Capacitor && window.Capacitor.Plugins && window.Capacitor.Plugins.ScheduleSync;
+      if (!plugin || !plugin.requestPinWidget) {
+        if (status) status.textContent = '当前环境不支持（需要 Android App）';
+        return;
+      }
+      btn.disabled = true;
+      try {
+        var r = await plugin.requestPinWidget();
+        if (r && r.requested) {
+          if (status) status.textContent = '已发起添加请求，请在弹出的系统确认框里点「添加」';
+          showToast('已发起添加请求');
+        } else if (r && r.supported === false) {
+          if (status) status.textContent = '这台手机不支持一键添加，请长按桌面→添加小组件→搜 ClassFlow';
+          showToast('请手动添加小组件');
+        } else {
+          if (status) status.textContent = '系统没有响应（桌面可能不支持一键添加）';
+        }
+      } catch (e) {
+        if (status) status.textContent = '调用失败：' + (e && e.message ? e.message : e);
+      }
+      btn.disabled = false;
+    });
+  })();
+
+})();
