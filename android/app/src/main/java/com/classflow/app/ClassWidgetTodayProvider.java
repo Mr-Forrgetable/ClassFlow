@@ -92,6 +92,22 @@ public class ClassWidgetTodayProvider extends AppWidgetProvider {
         return rows;
     }
 
+    private static int widgetHeightDp(Context context, AppWidgetManager mgr, int widgetId) {
+        try {
+            Bundle opts = mgr.getAppWidgetOptions(widgetId);
+            int minHeightDp = opts.getInt(AppWidgetManager.OPTION_APPWIDGET_MIN_HEIGHT, 0);
+            int maxHeightDp = opts.getInt(AppWidgetManager.OPTION_APPWIDGET_MAX_HEIGHT, 0);
+            int h = Math.max(minHeightDp, maxHeightDp);
+            return h > 0 ? h : 180;
+        } catch (Exception e) {
+            return 180;
+        }
+    }
+
+    private static int dp(Context context, float value) {
+        return Math.round(value * context.getResources().getDisplayMetrics().density);
+    }
+
     /** 0=玻璃 1=浅色 2=莫兰迪 3=纯深色 */
     static String styleKey() { return "widget_today_style"; }
 
@@ -174,11 +190,32 @@ public class ClassWidgetTodayProvider extends AppWidgetProvider {
         }
 
         int remaining = occs.size() - startIndex - shown;
-        if (remaining > 0) {
+        boolean hasFooter = remaining > 0;
+        if (hasFooter) {
             views.setViewVisibility(R.id.wt_footer, View.VISIBLE);
             views.setTextViewText(R.id.wt_footer, "还有 " + remaining + " 节 · 拉高小组件或点开查看");
         } else {
             views.setViewVisibility(R.id.wt_footer, View.GONE);
+        }
+
+        // 内容不足时把空白摊开：先给每行加一点间距（上限 6dp），剩下的整体垂直居中
+        int heightDp = widgetHeightDp(context, mgr, widgetId);
+        float neededDp = CHROME_DP + shown * ROW_HEIGHT_DP + (hasFooter ? 16f : 0f);
+        int extraDp = Math.max(0, Math.round(heightDp - neededDp));
+        if (extraDp > 0 && shown > 0) {
+            int perRowDp = Math.min(6, extraDp / shown / 3);
+            if (perRowDp > 0) {
+                for (int r = 0; r < shown; r++) {
+                    views.setViewPadding(ROW_IDS[r], 0, dp(context, 3.5f + perRowDp), 0, dp(context, 3.5f + perRowDp));
+                }
+                extraDp -= perRowDp * 2 * shown;
+            }
+            int topAdd = Math.max(0, Math.round(extraDp * 0.45f));
+            views.setViewPadding(
+                    R.id.widget_today_root,
+                    dp(context, 13f), dp(context, 11f + topAdd),
+                    dp(context, 13f), dp(context, 9f)
+            );
         }
 
         mgr.updateAppWidget(widgetId, views);
