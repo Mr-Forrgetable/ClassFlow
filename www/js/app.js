@@ -1919,4 +1919,65 @@
     });
   })();
 
+  // 小组件诊断：生成 → 复制 / 分享
+  (function bindDiagWidget() {
+    var btn = document.getElementById('btn-diag-widget');
+    var pre = document.getElementById('diag-output');
+    var acts = document.getElementById('diag-actions');
+    if (!btn || !pre) return;
+    var last = '';
+    btn.addEventListener('click', async function () {
+      var plugin = window.Capacitor && window.Capacitor.Plugins && window.Capacitor.Plugins.ScheduleSync;
+      if (!plugin || !plugin.collectWidgetDiagnostics) {
+        pre.style.display = 'block';
+        pre.textContent = '当前环境不支持（需要在 Android App 内运行）';
+        return;
+      }
+      btn.disabled = true;
+      btn.textContent = '生成中…';
+      try {
+        var r = await plugin.collectWidgetDiagnostics();
+        last = (r && r.report) || '(空)';
+        pre.style.display = 'block';
+        pre.textContent = last;
+        if (acts) acts.style.display = 'flex';
+        btn.textContent = '重新生成';
+      } catch (e) {
+        pre.style.display = 'block';
+        pre.textContent = '生成失败：' + (e && e.message ? e.message : e);
+        btn.textContent = '生成诊断日志';
+      }
+      btn.disabled = false;
+    });
+    var copyBtn = document.getElementById('btn-diag-copy');
+    if (copyBtn) copyBtn.addEventListener('click', async function () {
+      if (!last) return;
+      try {
+        await navigator.clipboard.writeText(last);
+        showToast('已复制');
+      } catch (e) {
+        showToast('复制失败，请长按选择文本');
+      }
+    });
+    var shareBtn = document.getElementById('btn-diag-share');
+    if (shareBtn) shareBtn.addEventListener('click', async function () {
+      if (!last) return;
+      var plugin = window.Capacitor && window.Capacitor.Plugins && window.Capacitor.Plugins.ScheduleSync;
+      try {
+        await plugin.shareText({ text: last, title: '分享 ClassFlow 诊断日志' });
+      } catch (e) {
+        showToast('分享失败：' + (e && e.message ? e.message : e));
+      }
+    });
+  })();
+  // 关于页版本号跟随真实安装包，不再写死
+  (function fillAboutVersion() {
+    var el = document.getElementById('about-version');
+    if (!el) return;
+    var plugin = window.Capacitor && window.Capacitor.Plugins && window.Capacitor.Plugins.ScheduleSync;
+    if (!plugin || !plugin.getAppVersion) return;
+    plugin.getAppVersion().then(function (r) {
+      if (r && r.versionName) el.textContent = 'v' + r.versionName + ' · build ' + r.versionCode;
+    }).catch(function () {});
+  })();
 })();

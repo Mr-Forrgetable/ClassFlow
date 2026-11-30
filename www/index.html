@@ -300,6 +300,18 @@
               <div class="setting-hint" style="margin-top:8px;">换完如果桌面没变，长按组件 → 重新选择一次，或等下一次刷新（切回 App 会自动刷新）。</div>
           </div>
 
+          <div class="section-label">小组件诊断（Android）</div>
+          <div class="glass-card">
+            <div class="setting-hint" style="margin-bottom:10px;">
+              如果在「小部件 → 全部应用」里找不到 ClassFlow，点下面按钮生成一份设备与组件注册信息，复制或分享出来即可定位问题。
+            </div>
+            <button id="btn-diag-widget" class="btn btn-primary btn-sm" style="width:100%;">生成诊断日志</button>
+            <pre id="diag-output" style="display:none;white-space:pre-wrap;word-break:break-all;font-size:11px;line-height:1.6;background:rgba(0,0,0,0.05);border-radius:12px;padding:10px;margin-top:10px;max-height:320px;overflow:auto;"></pre>
+            <div id="diag-actions" style="display:none;gap:8px;margin-top:10px;">
+              <button id="btn-diag-copy" class="btn btn-secondary btn-sm" style="flex:1;">复制</button>
+              <button id="btn-diag-share" class="btn btn-secondary btn-sm" style="flex:1;">分享</button>
+            </div>
+          </div>
           <div id="android-only-end"></div>
           <div id="ios-only-hint" class="glass-card" style="display:none;margin-bottom:18px;">
             <div class="setting-label">iOS 版说明</div>

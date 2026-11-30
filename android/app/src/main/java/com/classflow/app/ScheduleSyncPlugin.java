@@ -4,13 +4,21 @@ import android.Manifest;
 import android.content.Context;
 import android.content.Intent;
 import android.appwidget.AppWidgetManager;
+import android.appwidget.AppWidgetProviderInfo;
 import android.content.ComponentName;
 import android.content.SharedPreferences;
+import android.content.pm.PackageInfo;
 import android.content.pm.PackageManager;
+import android.content.pm.ResolveInfo;
 import android.net.Uri;
 import android.os.Build;
 import android.os.PowerManager;
 import android.provider.Settings;
+
+import java.util.ArrayList;
+import java.util.HashSet;
+import java.util.List;
+import java.util.Set;
 
 import androidx.core.app.ActivityCompat;
 import androidx.core.content.ContextCompat;
@@ -201,4 +209,122 @@ public class ScheduleSyncPlugin extends Plugin {
             call.reject("request pin failed: " + e.getMessage());
         }
     }
-}
+
+    // ---- 诊断：把小组件在本机的注册情况整理成纯文本，方便用户复制/分享给开发者 ----
+    @PluginMethod
+    public void collectWidgetDiagnostics(PluginCall call) {
+        StringBuilder sb = new StringBuilder();
+        Context ctx = getContext();
+        try {
+            PackageInfo pi = ctx.getPackageManager().getPackageInfo(ctx.getPackageName(), 0);
+            long code = Build.VERSION.SDK_INT >= 28 ? pi.getLongVersionCode() : pi.versionCode;
+            sb.append("app=").append(ctx.getPackageName()).append("\n");
+            sb.append("version=").append(pi.versionName).append(" (").append(code).append(")\n");
+            sb.append("brand=").append(Build.BRAND).append("  manufacturer=").append(Build.MANUFACTURER).append("\n");
+            sb.append("model=").append(Build.MODEL).append("\n");
+            sb.append("android=").append(Build.VERSION.RELEASE).append(" (sdk ").append(Build.VERSION.SDK_INT).append(")\n");
+            sb.append("rom.display=").append(Build.DISPLAY).append("\n");
+            sb.append("rom.incremental=").append(Build.VERSION.INCREMENTAL).append("\n");
+            try {
+                Intent home = new Intent(Intent.ACTION_MAIN);
+                home.addCategory(Intent.CATEGORY_HOME);
+                ResolveInfo ri = ctx.getPackageManager().resolveActivity(home, PackageManager.MATCH_DEFAULT_ONLY);
+                sb.append("launcher=").append(ri != null && ri.activityInfo != null ? ri.activityInfo.packageName : "unknown").append("\n");
+            } catch (Exception e) {
+                sb.append("launcher=error:").append(e.getMessage()).append("\n");
+            }
+
+            boolean pinSupported = false;
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+                AppWidgetManager mgr0 = AppWidgetManager.getInstance(ctx);
+                pinSupported = mgr0.isRequestPinAppWidgetSupported();
+            }
+            sb.append("pinSupported=").append(pinSupported).append("\n");
+
+            AppWidgetManager mgr = AppWidgetManager.getInstance(ctx);
+            List<AppWidgetProviderInfo> all = mgr.getInstalledProviders();
+            int ours = 0;
+            Set<String> pkgSet = new HashSet<String>();
+            sb.append("\n-- providers of ").append(ctx.getPackageName()).append(" --\n");
+            for (AppWidgetProviderInfo info : all) {
+                if (info == null || info.provider == null) continue;
+                pkgSet.add(info.provider.getPackageName());
+                if (!ctx.getPackageName().equals(info.provider.getPackageName())) continue;
+                ours++;
+                float density = ctx.getResources().getDisplayMetrics().density;
+                int minWdp = Math.round(info.minWidth / density);
+                int minHdp = Math.round(info.minHeight / density);
+                String label;
+                try {
+                    label = info.loadLabel(ctx.getPackageManager());
+                } catch (Exception e) {
+                    label = "?";
+                }
+                sb.append("cmp=").append(info.provider.getShortClassName())
+                  .append(" label=").append(label)
+                  .append(" min=").append(minWdp).append("x").append(minHdp).append("dp")
+                  .append("(").append(info.minWidth).append("x").append(info.minHeight).append("px)")
+                  .append(" resize=").append(info.resizeMode)
+                  .append(" category=").append(info.widgetCategory)
+                  .append(" update=").append(info.updatePeriodMillis)
+                  .append("\n");
+            }
+            sb.append("ours=").append(ours).append("\n");
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+                try {
+                    List<AppWidgetProviderInfo> forPkg = mgr.getInstalledProvidersForPackage(ctx.getPackageName(), android.os.Process.myUserHandle());
+                    sb.append("forPackage=").append(forPkg == null ? -1 : forPkg.size()).append("\n");
+                } catch (Exception e) {
+                    sb.append("forPackage=error:").append(e.getMessage()).append("\n");
+                }
+            }
+            sb.append("totalProviders=").append(all.size()).append("  distinctPackages=").append(pkgSet.size()).append("\n");
+            sb.append("\n-- other apps with widgets (sample) --\n");
+            int shown = 0;
+            for (String p0 : pkgSet) {
+                if (ctx.getPackageName().equals(p0)) continue;
+                sb.append(p0).append("\n");
+                if (++shown >= 12) break;
+            }
+            sb.append("\n-- flags --\n");
+            String dev = (Build.BRAND + " " + Build.MANUFACTURER + " " + Build.MODEL).toLowerCase();
+            boolean miuiLike = dev.contains("xiaomi") || dev.contains("redmi") || dev.contains("poco") || dev.contains("miui");
+            sb.append("miuiBrand=").append(miuiLike).append("\n");
+        } catch (Exception e) {
+            sb.append("ERROR: ").append(e.getClass().getSimpleName()).append(": ").append(e.getMessage()).append("\n");
+        }
+        JSObject ret = new JSObject();
+        ret.put("report", sb.toString());
+        call.resolve(ret);
+    }
+
+    @PluginMethod
+    public void shareText(PluginCall call) {
+        String text = call.getString("text", "");
+        String title = call.getString("title", "分享");
+        try {
+            Intent i = new Intent(Intent.ACTION_SEND);
+            i.setType("text/plain");
+            i.putExtra(Intent.EXTRA_TEXT, text);
+            Intent chooser = Intent.createChooser(i, title);
+            chooser.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
+            getContext().startActivity(chooser);
+            call.resolve();
+        } catch (Exception e) {
+            call.reject("share failed: " + e.getMessage());
+        }
+    }
+    @PluginMethod
+    public void getAppVersion(PluginCall call) {
+        JSObject ret = new JSObject();
+        try {
+            PackageInfo pi = getContext().getPackageManager().getPackageInfo(getContext().getPackageName(), 0);
+            long code = Build.VERSION.SDK_INT >= 28 ? pi.getLongVersionCode() : pi.versionCode;
+            ret.put("versionName", pi.versionName);
+            ret.put("versionCode", code);
+        } catch (Exception e) {
+            ret.put("versionName", "?");
+            ret.put("versionCode", 0);
+        }
+        call.resolve(ret);
+    }}
