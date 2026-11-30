@@ -1883,6 +1883,12 @@
   document.addEventListener('visibilitychange', function () {
     if (!document.hidden) applyPlatformVisibility();
   });
+  function currentIsMiui() {
+    try {
+      var m = navigator.userAgent || '';
+      return /miui|hyperos|xiaoqin/i.test(m);
+    } catch (e) { return false; }
+  }
   // 一键添加小组件（Android 8+ 的 requestPinAppWidget）
   (function bindPinWidget() {
     var btn = document.getElementById('btn-pin-widget');
@@ -1898,7 +1904,7 @@
       try {
         var r = await plugin.requestPinWidget();
         if (r && r.requested) {
-          if (status) status.textContent = '已发起添加请求，请在弹出的系统确认框里点「添加」';
+          if (status) status.textContent = currentIsMiui() ? '已发起添加请求（澎湃/MIUI 不弹确认框，请回桌面看看组件是否已直接放上去）' : '已发起添加请求，请在弹出的系统确认框里点「添加」';
           showToast('已发起添加请求');
         } else if (r && r.supported === false) {
           if (status) status.textContent = '这台手机不支持一键添加，请长按桌面→添加小组件→搜 ClassFlow';
