@@ -340,6 +340,24 @@
             </div>
           </div>
 
+          <div class="section-label">云备份（自建服务器）</div>
+          <div class="glass-card" id="cloud-sync-card">
+            <div class="setting-hint" style="margin-bottom:10px;">
+              把课表备份到你自己的服务器（SQLite）。填一次地址和口令，之后点「上传备份」即可；换手机时在新机点「下载恢复」。
+            </div>
+            <div class="setting-label" style="margin-top:4px;">同步地址</div>
+            <input id="sync-url" class="form-input" type="url" inputmode="url" autocomplete="off" spellcheck="false" placeholder="https://your-server:8443/t/令牌/sync" style="width:100%;margin-top:6px;" />
+            <div class="setting-label" style="margin-top:12px;">访问口令</div>
+            <input id="sync-token" class="form-input" type="password" autocomplete="off" spellcheck="false" placeholder="服务端 SYNC_TOKEN" style="width:100%;margin-top:6px;" />
+            <div class="setting-label" style="margin-top:12px;">这台设备的名称</div>
+            <input id="sync-device" class="form-input" type="text" autocomplete="off" spellcheck="false" placeholder="例如 荣耀 BKQ-AN10" style="width:100%;margin-top:6px;" />
+            <div style="display:flex;gap:8px;margin-top:14px;">
+              <button id="btn-sync-upload" class="btn btn-primary btn-sm" style="flex:1;">上传备份</button>
+              <button id="btn-sync-download" class="btn btn-secondary btn-sm" style="flex:1;">下载恢复</button>
+            </div>
+            <div class="setting-hint" id="sync-status" style="margin-top:10px;">尚未连接</div>
+          </div>
+
           <div class="section-label">关于</div>
           <div class="glass-card">
             <div class="setting-row">

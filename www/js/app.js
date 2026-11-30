@@ -1980,4 +1980,136 @@
       if (r && r.versionName) el.textContent = 'v' + r.versionName + ' · build ' + r.versionCode;
     }).catch(function () {});
   })();
-})();
+  // ===== 云备份：自建 SQLite 同步服务 =====
+  (function initCloudSync() {
+    var CFG_KEY = 'cf_sync_cfg_v1';
+    var LAST_KEY = 'cf_sync_last_v1';
+    var DEFAULTS = window.SYNC_DEFAULTS || { url: '', token: '' };
+    var elUrl = document.getElementById('sync-url');
+    var elTok = document.getElementById('sync-token');
+    var elDev = document.getElementById('sync-device');
+    var elUp = document.getElementById('btn-sync-upload');
+    var elDown = document.getElementById('btn-sync-download');
+    var elStatus = document.getElementById('sync-status');
+    if (!elUrl || !elUp) return;
+
+    function loadCfg() {
+      try { return JSON.parse(localStorage.getItem(CFG_KEY) || '{}') || {}; } catch (e) { return {}; }
+    }
+    function saveCfg(c) { try { localStorage.setItem(CFG_KEY, JSON.stringify(c)); } catch (e) {} }
+    function guessDevice() {
+      var ua = navigator.userAgent || '';
+      var m = ua.match(/Android[^;)]*;\s*([^;)]+?)\s*(?:Build|\))/);
+      return (m ? m[1] : 'Android').replace(/\s+/g, ' ').trim().slice(0, 40);
+    }
+    function readForm() {
+      var c = loadCfg();
+      return {
+        url: (elUrl.value || c.url || DEFAULTS.url || '').trim(),
+        token: (elTok.value || c.token || DEFAULTS.token || '').trim(),
+        device: (elDev.value || c.device || guessDevice()).trim()
+      };
+    }
+    function baseOf(url) {
+      var u = String(url || '').trim().replace(/\/+$/, '');
+      if (!u) return '';
+      if (!/^https?:\/\//i.test(u)) u = 'https://' + u;
+      return u;
+    }
+    function setStatus(text, kind) {
+      if (!elStatus) return;
+      elStatus.textContent = text;
+      elStatus.style.color = kind === 'err' ? '#d1435b' : (kind === 'warn' ? '#c08a1e' : (kind === 'ok' ? '#2f7d5c' : ''));
+    }
+    function fmt(ts) {
+      if (!ts) return '—';
+      var d = new Date(ts * 1000);
+      var p = function (n) { return (n < 10 ? '0' : '') + n; };
+      return d.getFullYear() + '-' + p(d.getMonth() + 1) + '-' + p(d.getDate()) + ' ' + p(d.getHours()) + ':' + p(d.getMinutes());
+    }
+    function localSize() {
+      var raw = localStorage.getItem(STORAGE_KEY) || '';
+      return Math.round(raw.length / 1024);
+    }
+    function refreshHint(extra) {
+      var last = localStorage.getItem(LAST_KEY) || '';
+      var parts = ['本机课表约 ' + localSize() + ' KB'];
+      if (last) parts.push('上次备份 ' + last);
+      if (extra) parts.unshift(extra);
+      setStatus(parts.join(' · '), extra ? 'ok' : '');
+    }
+    function syncHdrs(c) {
+      var h = { 'Content-Type': 'application/json' };
+      if (c.token) h['X-Sync-Token'] = c.token;
+      return h;
+    }
+    function withTimeout(promise, ms) {
+      return new Promise(function (resolve, reject) {
+        var t = setTimeout(function () { reject(new Error('请求超时（' + Math.round(ms / 1000) + ' 秒）')); }, ms);
+        promise.then(function (v) { clearTimeout(t); resolve(v); }, function (e) { clearTimeout(t); reject(e); });
+      });
+    }
+    function upload() {
+      var c = readForm();
+      var base = baseOf(c.url);
+      if (!base) { setStatus('先填写同步地址', 'warn'); elUrl.focus(); return; }
+      saveCfg(c);
+      var raw = localStorage.getItem(STORAGE_KEY);
+      if (!raw) { setStatus('本机还没有课表数据，先导入或手动加课', 'warn'); return; }
+      var payload;
+      try { payload = { device: c.device, data: { state: JSON.parse(raw), savedAt: Date.now() } }; }
+      catch (e) { setStatus('本机数据解析失败：' + e.message, 'err'); return; }
+      setStatus('正在上传…');
+      elUp.disabled = true;
+      withTimeout(fetch(base + '/put/classflow', {
+        method: 'PUT', headers: syncHdrs(c), body: JSON.stringify(payload)
+      }), 25000).then(function (r) { return r.json(); }).then(function (j) {
+        if (!j || !j.ok) throw new Error((j && j.error) || '服务端返回失败');
+        saveCfg(c);
+        var stamp = fmt(j.updated_at);
+        localStorage.setItem(LAST_KEY, stamp);
+        setStatus('已上传 · ' + stamp + ' · ' + Math.round((j.size || 0) / 1024) + ' KB', 'ok');
+      }).catch(function (e) {
+        setStatus('上传失败：' + (e && e.message ? e.message : e), 'err');
+      }).then(function () { elUp.disabled = false; });
+    }
+    function download() {
+      var c = readForm();
+      var base = baseOf(c.url);
+      if (!base) { setStatus('先填写同步地址', 'warn'); elUrl.focus(); return; }
+      saveCfg(c);
+      setStatus('正在读取服务器备份…');
+      elDown.disabled = true;
+      withTimeout(fetch(base + '/get/classflow', { headers: syncHdrs(c) }), 25000)
+        .then(function (r) { return r.json().then(function (j) { return { code: r.status, j: j }; }); })
+        .then(function (res) {
+          var j = res.j;
+          if (res.code === 404) throw new Error('服务器上还没有备份');
+          if (!j || !j.ok) throw new Error((j && j.error) || ('HTTP ' + res.code));
+          var state = j.data && j.data.state;
+          if (!state || !state.courses) throw new Error('备份内容不完整');
+          var msg = '服务器备份：' + (j.device || '未知设备') + '\n保存时间：' + fmt(j.updated_at) +
+            '\n课程数：' + (state.courses ? state.courses.length : 0) +
+            '\n\n用这份备份覆盖本机课表？（本机现有数据会被替换）';
+          if (!window.confirm(msg)) { setStatus('已取消恢复', 'warn'); return; }
+          localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+          saveCfg(c);
+          var stamp = fmt(j.updated_at);
+          localStorage.setItem(LAST_KEY, stamp);
+          setStatus('已恢复 · ' + stamp + '，正在重新加载…', 'ok');
+          setTimeout(function () { location.reload(); }, 600);
+        })
+        .catch(function (e) {
+          setStatus('读取失败：' + (e && e.message ? e.message : e), 'err');
+        })
+        .then(function () { elDown.disabled = false; });
+    }
+
+    var cfg0 = loadCfg();
+    elUrl.value = elUrl.value || cfg0.url || DEFAULTS.url || '';
+    elTok.value = elTok.value || cfg0.token || DEFAULTS.token || '';
+    elDev.value = elDev.value || cfg0.device || guessDevice();
+    elUp.addEventListener('click', upload);
+    elDown.addEventListener('click', download);
+    refreshHint();
+  })();})();
