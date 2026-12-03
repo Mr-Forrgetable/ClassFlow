@@ -12,7 +12,7 @@
     cloudBaseUrl: 'https://api.deepseek.com',
     cloudModel: 'deepseek-chat'
   };
-  var LEGACY_RE = /^http:\/\/(100\.(6[4-9]|[7-9]\d|1[01]\d|12[0-7])\.\d{1,3}\.\d{1,3}|10\.\d{1,3}\.\d{1,3}\.\d{1,3}|192\.168\.\d{1,3}\.\d{1,3}|127\.\d{1,3}\.\d{1,3}\.\d{1,3}|localhost)(:\d+)?(\/.*)?$/i;
+var LEGACY_RE = /^(?:https?:\/\/8\.148\.83\.171(?::\d+)?|http:\/\/(?:100\.(?:6[4-9]|[7-9]\d|1[01]\d|12[0-7])\.\d{1,3}\.\d{1,3}|10\.\d{1,3}\.\d{1,3}\.\d{1,3}|192\.168\.\d{1,3}\.\d{1,3}|127\.\d{1,3}\.\d{1,3}\.\d{1,3}|localhost)(?::\d+)?)(?:\/.*)?$/i;
   var STORAGE_KEY = 'classflow_ai_config_v1';
   var SYS_PROMPT = [
     '你是 ClassFlow 的课程表助理。规则：',
