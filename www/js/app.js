@@ -2005,10 +2005,15 @@
     function readForm() {
       var c = loadCfg();
       return {
-        url: (elUrl.value || c.url || DEFAULTS.url || '').trim(),
+        url: migrateLegacyUrl((elUrl.value || c.url || DEFAULTS.url || '').trim()),
         token: (elTok.value || c.token || DEFAULTS.token || '').trim(),
         device: (elDev.value || c.device || guessDevice()).trim()
       };
+    }
+    var LEGACY_URL_RE = /^https?:\/\/8\.148\.83\.171(?::\d+)?/i;
+    function migrateLegacyUrl(u) {
+      var s = String(u || '');
+      return LEGACY_URL_RE.test(s) ? s.replace(LEGACY_URL_RE, 'https://www.toyro.cn') : s;
     }
     function baseOf(url) {
       var u = String(url || '').trim().replace(/\/+$/, '');
