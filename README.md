@@ -246,3 +246,8 @@ App 默认地址是我自己服务器的入口。要换成你自己的：
 ## 许可证
 
 [MIT](LICENSE) © 2026 Mr-Forrgetable
+---
+
+## 备案信息
+
+[鄂ICP备2026072733号](https://beian.miit.gov.cn/)
