@@ -3,7 +3,7 @@
   'use strict';
 
   var DEFAULT_AI = {
-    baseUrl: 'https://ai.example.com:8443/t/YOUR_ACCESS_TOKEN',
+    baseUrl: 'https://www.toyro.cn/t/YOUR_ACCESS_TOKEN',
     model: 'qwen3.5:9b',
     maxTokens: 420,
     firstTokenTimeoutMs: 45000,
