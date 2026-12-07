@@ -578,6 +578,8 @@
         block.className = 'course-block c-' + (primary.color || 'mist') + (active ? '' : ' inactive-week');
         block.style.top = topPx + 'px';
         block.style.height = heightPx + 'px';
+        block.dataset.cid = primary.id;
+        if (count === 1) block.dataset.draggable = '1';
 
         const topTags = (!active || count > 1)
           ? '<div class="course-block-top">'
@@ -598,6 +600,7 @@
 
         block.addEventListener('click', (e) => {
           e.stopPropagation();
+          if (Date.now() < (window.__cfDragSuppressClickUntil || 0)) return;
           haptic('tap');
           if (count > 1) {
             openSlotCoursesModal(cluster.courses);
@@ -1745,6 +1748,30 @@
     const btnPrivacyClose = document.getElementById('btn-privacy-close');
     if (btnPrivacyClose) btnPrivacyClose.addEventListener('click', () => closeModal('modal-privacy'));
 
+    // 课程卡片长按惯性拖拽（LeiBox velocity-drag 动效）：拖到其他星期/节次即可调课
+    if (window.ClassFlowVelocityDrag) {
+      window.ClassFlowVelocityDrag.init({
+        canvas: document.getElementById('days-canvas'),
+        scroller: document.querySelector('.timetable-scroll'),
+        getCourse: (id) => state.courses.find(c => c.id === id) || null,
+        dayLabel: (d) => DAY_NAMES[d] || ('周' + d),
+        onPickup: () => haptic('heavy'),
+        onSlotChange: () => haptic('tick'),
+        commit: (id, day, startP, endP) => {
+          const c = state.courses.find(x => x.id === id);
+          if (!c) return;
+          c.day = day;
+          c.startPeriod = startP;
+          c.endPeriod = endP;
+          saveState();
+          haptic('tap');
+          showToast('已调整「' + c.name + '」至 ' + (DAY_NAMES[day] || ('周' + day)) + ' 第' + startP + (endP > startP ? '-' + endP : '') + '节（每周）');
+          renderTimetable();
+          if (activeTab === 'today') renderToday();
+        }
+      });
+    }
+
     // Timetable horizontal swipe to switch prev/next week
     const ttWrap = document.querySelector('.timetable-wrap');
     if (ttWrap) {
@@ -1768,6 +1795,7 @@
       ttWrap.addEventListener('touchend', (e) => {
         if (!trackingSwipe || !e.changedTouches || e.changedTouches.length === 0) return;
         trackingSwipe = false;
+        if (document.body.classList.contains('cf-dragging') || Date.now() < (window.__cfDragSuppressClickUntil || 0)) return;
         const dx = e.changedTouches[0].clientX - touchStartX;
         const dy = e.changedTouches[0].clientY - touchStartY;
         if (Math.abs(dx) >= 54 && Math.abs(dx) > Math.abs(dy) * 1.35) {

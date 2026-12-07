@@ -471,6 +471,91 @@ button:active {
   transform: scale(0.96);
 }
 
+.course-block {
+  -webkit-user-select: none;
+  user-select: none;
+  -webkit-touch-callout: none;
+}
+
+/* 课程卡片惯性拖拽（LeiBox velocity-drag） */
+body.cf-dragging,
+body.cf-dragging * {
+  -webkit-user-select: none;
+  user-select: none;
+}
+
+.cf-drag-ghost {
+  position: fixed;
+  top: 0;
+  left: 0;
+  z-index: 9999;
+  pointer-events: none;
+  overflow: hidden;
+  opacity: 0;
+  transform-origin: center center;
+  will-change: transform, background;
+  box-shadow: 0 6px 14px rgba(0, 0, 0, 0.18);
+  transition: box-shadow 0.5s cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+
+.cf-drag-ghost.is-morphing {
+  -webkit-backdrop-filter: blur(10px);
+  backdrop-filter: blur(10px);
+  box-shadow: 0 22px 44px rgba(0, 0, 0, 0.32), 0 0 0 1px rgba(255, 255, 255, 0.28) inset;
+}
+
+.cf-ghost-orig,
+.cf-ghost-new {
+  position: absolute;
+  inset: 0;
+}
+
+.cf-ghost-orig {
+  box-sizing: border-box;
+  opacity: 1;
+  filter: blur(0);
+  transform: scale(1);
+  transition: opacity 0.4s ease, filter 0.5s ease, transform 0.5s ease;
+}
+
+.cf-drag-ghost.is-morphing .cf-ghost-orig {
+  opacity: 0;
+  filter: blur(8px);
+  transform: scale(0.92);
+}
+
+.cf-ghost-new {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+  padding: 4px;
+  font-size: 13px;
+  font-weight: 700;
+  line-height: 1.25;
+  opacity: 0;
+  filter: blur(8px);
+  transform: scale(1.06);
+  transition: opacity 0.4s ease 0.08s, filter 0.4s ease 0.08s, transform 0.4s ease 0.08s;
+}
+
+.cf-drag-ghost.is-morphing .cf-ghost-new {
+  opacity: 1;
+  filter: blur(0);
+  transform: scale(1);
+}
+
+.cf-drop-slot {
+  position: absolute;
+  display: none;
+  z-index: 1;
+  pointer-events: none;
+  box-sizing: border-box;
+  border: 2px dashed var(--accent);
+  border-radius: 10px;
+  background: var(--accent-soft);
+}
+
 .course-block.inactive-week {
   opacity: 0.48;
   border-style: dashed;
