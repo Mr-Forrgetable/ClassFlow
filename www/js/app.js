@@ -446,11 +446,14 @@
     }
   }
 
+  let glassTabBar = null;
+
   function switchTab(tab, silentHaptic) {
     activeTab = tab;
     if (!silentHaptic) haptic('tick');
     const idx = Math.max(0, TAB_ORDER.indexOf(tab));
     positionTabIndicator(idx);
+    if (glassTabBar) glassTabBar.setActive(tab);
     document.querySelectorAll('.tab-btn').forEach(btn => {
       btn.classList.toggle('active', btn.dataset.tab === tab);
     });
@@ -1202,67 +1205,37 @@
 
   /* ================= EVENT BINDINGS ================= */
   function bindEvents() {
-    // Tabs (click + Liquid Glass drag-to-slide)
-    document.querySelectorAll('.tab-btn').forEach(btn => {
-      btn.addEventListener('click', () => switchTab(btn.dataset.tab));
-    });
-
-    const tabbar = document.querySelector('.tabbar');
-    if (tabbar) {
-      let dockDragging = false;
-      let dockMoved = false;
-      let dockStartX = 0;
-      let dockHoverIdx = 0;
-
-      const calcDockSlot = (clientX) => {
-        const rect = tabbar.getBoundingClientRect();
-        const pad = 6;
-        const innerW = Math.max(1, rect.width - pad * 2);
-        const slotW = innerW / TAB_ORDER.length;
-        const relX = clientX - rect.left - pad;
-        const clampedCenter = Math.max(slotW / 2, Math.min(innerW - slotW / 2, relX));
-        const dragPx = clampedCenter - slotW / 2;
-        const idx = Math.max(0, Math.min(TAB_ORDER.length - 1, Math.floor(relX / slotW)));
-        return { dragPx, idx };
-      };
-
-      tabbar.addEventListener('touchstart', (e) => {
-        if (!e.touches || e.touches.length !== 1) return;
-        dockDragging = true;
-        dockMoved = false;
-        dockStartX = e.touches[0].clientX;
-        dockHoverIdx = Math.max(0, TAB_ORDER.indexOf(activeTab));
-      }, { passive: true });
-
-      tabbar.addEventListener('touchmove', (e) => {
-        if (!dockDragging || !e.touches || e.touches.length !== 1) return;
-        const x = e.touches[0].clientX;
-        if (!dockMoved && Math.abs(x - dockStartX) < 8) return;
-        dockMoved = true;
-        const { dragPx, idx } = calcDockSlot(x);
-        positionTabIndicator(idx, dragPx);
-        if (idx !== dockHoverIdx) {
-          dockHoverIdx = idx;
-          haptic('tick');
-          document.querySelectorAll('.tab-btn').forEach(btn => {
-            btn.classList.toggle('active', btn.dataset.tab === TAB_ORDER[idx]);
-          });
+    // Bottom Glass Tab Menu (LeiBox glass-tab-menu)
+    const gtHost = document.getElementById('cf-glass-tab-host');
+    if (gtHost && window.LeiBoxGlassTabMenu) {
+      glassTabBar = window.LeiBoxGlassTabMenu.mount(gtHost, {
+        ariaLabel: '主导航',
+        activeKey: activeTab,
+        tabs: [
+          { key: 'timetable', label: '课表', icon: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="18" rx="3"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/></svg>' },
+          { key: 'today', label: '今日', icon: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>' },
+          { key: 'import', label: '导入', icon: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>' },
+          { key: 'settings', label: '设置', icon: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9c.26.6.85 1 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>' }
+        ],
+        actions: [
+          { key: 'add-course', label: '添加课程', icon: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="3" y="4" width="18" height="16" rx="3"/><line x1="12" y1="8" x2="12" y2="16"/><line x1="8" y1="12" x2="16" y2="12"/></svg>' },
+          { key: 'edu-import', label: '教务导入', icon: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M22 10v6M2 10l10-5 10 5-10 5z"/><path d="M6 12v5c3 3 9 3 12 0v-5"/></svg>' },
+          { key: 'back-week', label: '回到本周', icon: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="1 4 1 10 7 10"/><path d="M3.51 15a9 9 0 1 0 2.13-9.36L1 10"/></svg>' },
+          { key: 'time-slots', label: '作息时间', icon: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><polyline points="12 7 12 12 15 14"/></svg>' },
+          { key: 'export-ics', label: '导出日历', icon: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></svg>' },
+          { key: 'theme', label: '切换主题', icon: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"/></svg>' }
+        ],
+        onHaptic: (lvl) => haptic(lvl === 'medium' ? 'tap' : 'tick'),
+        onTabChange: (key) => switchTab(key),
+        onAction: (key) => {
+          if (key === 'add-course') openCourseForm(null);
+          else if (key === 'edu-import') { switchTab('import'); document.getElementById('btn-open-edu-portal')?.click(); }
+          else if (key === 'back-week') { viewingWeek = computeActualWeek(); switchTab('timetable'); showToast('已回到第 ' + viewingWeek + ' 周'); }
+          else if (key === 'time-slots') document.getElementById('btn-open-time-slots')?.click();
+          else if (key === 'export-ics') document.getElementById('btn-export-ics')?.click();
+          else if (key === 'theme') document.getElementById('btn-pick-theme')?.click();
         }
-      }, { passive: true });
-
-      const finishDockDrag = () => {
-        if (!dockDragging) return;
-        dockDragging = false;
-        if (dockMoved) {
-          const targetTab = TAB_ORDER[dockHoverIdx] || activeTab;
-          switchTab(targetTab, true);
-        } else {
-          positionTabIndicator(Math.max(0, TAB_ORDER.indexOf(activeTab)));
-        }
-      };
-
-      tabbar.addEventListener('touchend', finishDockDrag, { passive: true });
-      tabbar.addEventListener('touchcancel', finishDockDrag, { passive: true });
+      });
     }
 
     // Timetable top controls
